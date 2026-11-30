@@ -1,0 +1,903 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Smability · Cerremos el ciclo</title>
+<meta name="description" content="Smability · Cerremos el ciclo: aire, agua y tierra, del sensor a tu mano. 3 de diciembre de 2026.">
+<meta name="robots" content="noindex, nofollow">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600&family=Poppins:wght@500;600;700;800&display=swap" rel="stylesheet">
+<link href="https://api.mapbox.com/mapbox-gl-js/v3.6.0/mapbox-gl.css" rel="stylesheet">
+<style>
+/* Sistema visual de las presentaciones Smability (Corredor Verde · TNC-Herdez): tema oscuro, Inter, acento cian, paneles sobre mapa. */
+:root{
+  color-scheme:dark;
+  --bg:#050a14;--panel:rgba(8,14,27,.80);--panel-soft:rgba(8,14,27,.58);--surface:rgba(15,23,42,.62);--surface-hover:rgba(15,23,42,.88);
+  --line:rgba(148,163,184,.16);--line-accent:rgba(34,211,238,.42);
+  --text:#f1f5f9;--text-2:#b4c0d3;--text-3:#7d8ba1;
+  --accent:#22d3ee;--accent-soft:rgba(34,211,238,.12);
+  --c-aire:#60a5fa;--c-clima:#a5b4fc;--c-agua:#22d3ee;--c-tierra:#c08a5b;--c-vida:#4ade80;--c-sal:#fbbf24;--c-alert:#fb7185;
+  --radius:14px;--radius-sm:10px;--ease:cubic-bezier(.22,.61,.36,1);
+  --gutter:max(clamp(20px,4vw,64px),calc(env(safe-area-inset-left,0px) + 16px));
+  --top:clamp(84px,11vh,112px);--bar-bottom:clamp(22px,3.2vh,34px);--bottom:clamp(88px,11.5vh,108px);
+  --font:'Inter',system-ui,-apple-system,'Segoe UI',Arial,sans-serif;--mono:'JetBrains Mono',ui-monospace,Menlo,monospace;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{height:100%}
+body{font-family:var(--font);color:var(--text);background:radial-gradient(1200px 800px at 70% 40%,#0c1a33 0%,var(--bg) 62%);background-color:var(--bg);overflow:hidden;-webkit-font-smoothing:antialiased}
+a{color:inherit}button{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius:6px}
+#map{position:fixed;inset:0;z-index:0;transition:opacity .9s var(--ease)}
+#map.off{opacity:0;visibility:hidden}
+.scrim{position:fixed;inset:0;z-index:1;pointer-events:none}
+.scrim::before,.scrim::after{content:"";position:absolute;inset:0;transition:opacity 1s var(--ease)}
+.scrim::before{background:radial-gradient(ellipse at 50% 50%,rgba(5,10,20,.2) 0%,rgba(5,10,20,.88) 78%)}
+.scrim::after{background:linear-gradient(90deg,rgba(5,10,20,.95) 0%,rgba(5,10,20,.84) 34%,rgba(5,10,20,.25) 60%,rgba(5,10,20,0) 78%);opacity:0}
+.scrim[data-mode="side"]::before{opacity:.15}.scrim[data-mode="side"]::after{opacity:1}
+.scrim[data-mode="full"]::before{opacity:1}.scrim[data-mode="cover"]::before{opacity:.9}
+.scrim[data-mode="media"]::before{opacity:0}
+.edges{position:fixed;inset:0;z-index:2;pointer-events:none;background:linear-gradient(180deg,rgba(5,10,20,.75) 0%,rgba(5,10,20,0) 18%),linear-gradient(0deg,rgba(5,10,20,.8) 0%,rgba(5,10,20,0) 20%)}
+.grid{position:fixed;inset:0;z-index:2;pointer-events:none;background-image:linear-gradient(rgba(255,255,255,.028) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.028) 1px,transparent 1px);background-size:48px 48px;-webkit-mask-image:linear-gradient(90deg,#000 0%,#000 45%,transparent 75%);mask-image:linear-gradient(90deg,#000 0%,#000 45%,transparent 75%)}
+body.media .edges,body.media .grid{opacity:0}
+
+/* progreso + marca */
+.progress{position:fixed;top:0;left:0;right:0;height:3px;z-index:30;background:rgba(148,163,184,.08)}
+.progress span{display:block;height:100%;width:0;background:linear-gradient(90deg,#0ea5e9,var(--accent));transition:width .6s var(--ease)}
+.brand{position:fixed;top:clamp(18px,3vh,30px);left:var(--gutter);z-index:30;display:flex;align-items:center;gap:14px;transition:opacity .4s}
+.brand .logo-w{display:block;height:34px}
+.logo-w{display:inline-block}
+.logos .logo-w{height:clamp(46px,7vh,76px)}
+.ch-av .logo-sq{display:block;width:18px;height:17px}
+.brand-sep{width:1px;height:22px;background:var(--line)}
+.brand-ev{font-family:var(--mono);font-size:.7rem;letter-spacing:.14em;text-transform:uppercase;color:var(--text-3)}
+body.media .brand{opacity:0;pointer-events:none}
+
+/* láminas */
+.deck{position:fixed;inset:0;z-index:10;pointer-events:none}
+.slide{position:absolute;inset:0;padding:var(--top) var(--gutter) var(--bottom);display:flex;flex-direction:column;justify-content:center;visibility:hidden;opacity:0;transition:opacity .55s var(--ease),visibility 0s linear .55s}
+.slide.is-active{visibility:visible;opacity:1;transition:opacity .55s var(--ease),visibility 0s}
+.slide[hidden]{display:none!important}
+.slide .panel,.slide .media,.slide .live-wrap,.slide .pointer{pointer-events:auto}
+.rv{opacity:0;transform:translateY(14px);transition:opacity .6s var(--ease),transform .6s var(--ease)}
+.slide.is-active .rv{opacity:1;transform:none;transition-delay:calc(var(--i,0) * 60ms + 120ms)}
+.panel{width:min(660px,52vw);background:var(--panel);-webkit-backdrop-filter:blur(14px) saturate(140%);backdrop-filter:blur(14px) saturate(140%);border:1px solid var(--line);border-radius:18px;padding:clamp(22px,2.6vw,38px);box-shadow:0 24px 60px rgba(0,0,0,.45)}
+.panel--wide{width:min(860px,62vw)}
+.panel--full{width:min(1240px,100%);margin:0 auto}
+.panel--cover{margin:0 auto;width:min(980px,100%);text-align:center;background:var(--panel-soft);padding:clamp(28px,5vw,60px)}
+.kicker{display:inline-flex;align-items:center;gap:10px;margin-bottom:12px;font-family:var(--mono);font-size:.7rem;font-weight:600;letter-spacing:.16em;text-transform:uppercase;color:var(--accent)}
+.kicker::before{content:"";width:22px;height:1px;background:currentColor;opacity:.7}
+.panel--cover .kicker::after{content:"";width:22px;height:1px;background:currentColor;opacity:.7}
+h1{font-size:clamp(2.6rem,6vw,5.2rem);font-weight:800;line-height:1.02;letter-spacing:-.04em;text-wrap:balance}
+h2{font-size:clamp(1.55rem,2.5vw,2.35rem);font-weight:700;line-height:1.12;letter-spacing:-.025em;margin-bottom:10px;text-wrap:balance}
+h3{font-size:.74rem;font-family:var(--mono);font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--text-3);margin-bottom:10px}
+.lead{font-size:clamp(.95rem,1.05vw,1.06rem);line-height:1.6;color:var(--text-2);max-width:68ch}
+.lead strong{color:var(--text);font-weight:600}
+.grad{background:linear-gradient(90deg,var(--accent),#86efac);-webkit-background-clip:text;background-clip:text;color:transparent}
+.cover-sub{margin-top:18px;font-size:clamp(1.05rem,1.6vw,1.38rem);color:var(--text-2);font-weight:500;text-wrap:balance}
+.cover-meta{margin-top:28px;padding-top:22px;border-top:1px solid var(--line);display:flex;justify-content:center;flex-wrap:wrap;gap:8px 32px;font-size:.95rem;color:var(--text-2)}
+.cover-meta strong{color:var(--text);font-weight:600}
+.hint{margin-top:18px;font-family:var(--mono);font-size:.66rem;letter-spacing:.12em;text-transform:uppercase;color:var(--text-3)}
+.hint kbd{font-family:inherit;padding:2px 7px;border:1px solid var(--line);border-radius:5px;color:var(--text-2)}
+.parts{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px;margin:30px auto 0;text-align:left}
+.part{display:grid;gap:6px;padding:14px 14px;cursor:pointer;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);transition:border-color .25s,transform .25s var(--ease),background .25s}
+.part:hover{border-color:var(--line-accent);background:var(--surface-hover);transform:translateY(-2px)}
+.part-num{font-family:var(--mono);font-size:.66rem;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--accent)}
+.part-title{font-size:.9rem;font-weight:650;line-height:1.3}
+
+/* tarjetas */
+.cards{display:grid;gap:12px;margin-top:22px}
+.cards--2{grid-template-columns:repeat(2,minmax(0,1fr))}.cards--3{grid-template-columns:repeat(3,minmax(0,1fr))}.cards--4{grid-template-columns:repeat(4,minmax(0,1fr))}
+.card{--c:var(--accent);position:relative;overflow:hidden;min-width:0;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:18px 18px 16px}
+.card-num{font-family:var(--mono);font-size:.7rem;color:var(--c);letter-spacing:.1em;margin-bottom:8px;display:block;text-transform:uppercase}
+.card h4{font-size:.98rem;font-weight:650;line-height:1.3;margin-bottom:6px}
+.card p,.card li{font-size:.86rem;line-height:1.5;color:var(--text-2)}
+.card ul{list-style:none;display:grid;gap:5px;margin-top:4px}
+.card li{padding-left:14px;position:relative}
+.card li::before{content:"";position:absolute;left:0;top:.62em;width:5px;height:5px;border-radius:50%;background:var(--c)}
+.metric{padding:18px 16px}
+.metric-value{display:block;font-size:clamp(1.9rem,3vw,2.8rem);font-weight:800;letter-spacing:-.04em;line-height:1;font-variant-numeric:tabular-nums}
+.metric-label{display:block;margin-top:8px;font-family:var(--mono);font-size:.68rem;letter-spacing:.14em;text-transform:uppercase;color:var(--accent)}
+.metric p{margin-top:6px;font-size:.8rem}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:16px}
+.chip{font-size:.76rem;color:var(--text-2);padding:5px 10px;border:1px solid var(--line);border-radius:999px;background:rgba(15,23,42,.5)}
+.chip b{color:var(--text);font-weight:600}
+.tag{display:inline-block;white-space:nowrap;font-family:var(--mono);font-size:.62rem;font-weight:600;letter-spacing:.08em;text-transform:uppercase;padding:2px 8px;border-radius:999px;border:1px solid var(--line);color:var(--text-3)}
+.tag--on{color:var(--accent);border-color:var(--line-accent);background:var(--accent-soft)}
+.tag--soon{color:var(--c-sal);border-color:rgba(251,191,36,.4);background:rgba(251,191,36,.08)}
+.note{display:flex;gap:10px;align-items:flex-start;margin-top:16px;padding:11px 14px;border-radius:var(--radius-sm);border:1px solid var(--line);background:rgba(15,23,42,.45);font-size:.8rem;line-height:1.5;color:var(--text-3)}
+.note strong{color:var(--text-2)}
+.cols{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:22px;margin-top:20px;align-items:start}
+.cols > *{min-width:0}
+.btn-primary{flex:none;display:inline-flex;align-items:center;gap:10px;padding:11px 18px;border-radius:999px;text-decoration:none;white-space:nowrap;background:var(--accent);color:#03121c;font-weight:700;font-size:.86rem;box-shadow:0 8px 24px rgba(34,211,238,.25);transition:transform .2s var(--ease);border:0;cursor:pointer}
+.btn-primary svg{width:18px;height:18px}
+.btn-primary:hover{transform:translateY(-2px)}
+.btn-ghost{display:inline-flex;align-items:center;gap:8px;padding:8px 14px;cursor:pointer;border-radius:999px;border:1px solid var(--line);background:rgba(15,23,42,.6);font-size:.8rem;color:var(--text-2);text-decoration:none;transition:color .2s,border-color .2s,background .2s}
+.btn-ghost svg{width:15px;height:15px}
+.btn-ghost:hover{color:var(--text);border-color:var(--line-accent);background:var(--accent-soft)}
+.panel-head{display:flex;justify-content:space-between;align-items:flex-start;gap:20px}
+
+/* el ciclo */
+.cycle{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;margin-top:22px}
+.stage{position:relative;margin-right:26px;padding:16px;border:1px solid var(--line);border-radius:var(--radius);background:var(--surface);min-width:0}
+.stage:last-child{margin-right:0}
+.stage:not(:last-child)::after{content:"";position:absolute;right:-22px;top:50%;width:18px;height:2px;background:var(--line-accent)}
+.stage:not(:last-child)::before{content:"";position:absolute;right:-24px;top:calc(50% - 4px);border:5px solid transparent;border-left:7px solid var(--accent);transform:translateX(4px)}
+.stage b{display:block;font-family:var(--mono);font-size:.64rem;letter-spacing:.14em;text-transform:uppercase;color:var(--accent);margin-bottom:6px}
+.stage h4{font-size:.98rem;margin-bottom:4px}
+.stage p{font-size:.82rem;line-height:1.45;color:var(--text-2)}
+
+/* equipos */
+.devices{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:22px}
+.dev{position:relative;display:grid;grid-template-rows:200px auto;gap:10px;padding:14px;border:1px solid var(--line);border-radius:var(--radius);background:var(--surface);cursor:pointer;text-align:left;transition:background .25s,transform .25s var(--ease)}
+.dev:hover{background:var(--surface-hover);transform:translateY(-2px)}
+.dev .ph{display:grid;place-items:center;border-radius:10px;background:radial-gradient(circle at 50% 40%,rgba(148,163,184,.16),rgba(148,163,184,.02) 70%);overflow:hidden}
+.dev .ph img{max-height:186px;max-width:100%;object-fit:contain;filter:drop-shadow(0 10px 22px rgba(0,0,0,.5))}
+.dev b{font-size:1.05rem}
+.dev span{display:block;font-family:var(--mono);font-size:.64rem;letter-spacing:.12em;text-transform:uppercase;color:var(--c,var(--accent))}
+.dev p{font-size:.8rem;line-height:1.4;color:var(--text-2);margin-top:4px}
+.dev .soonph{font-family:var(--mono);font-size:.7rem;letter-spacing:.12em;color:var(--c-sal);text-transform:uppercase;text-align:center;line-height:1.6}
+.prod{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.3fr);gap:28px;align-items:center;width:min(1180px,100%);margin:0 auto}
+.prod-ph{position:relative;display:grid;place-items:center;height:min(68vh,640px)}
+.prod-ph img{max-height:min(64vh,600px);max-width:100%;object-fit:contain;filter:drop-shadow(0 24px 40px rgba(0,0,0,.55))}
+.prod-ph::before{content:"";position:absolute;inset:8% 6%;border-radius:50%;background:radial-gradient(circle,rgba(34,211,238,.14),transparent 65%);z-index:-1}
+.specs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:16px}
+.specs div{padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:rgba(15,23,42,.5)}
+.specs b{display:block;font-size:1.25rem;font-weight:800;letter-spacing:-.02em}
+.specs span{display:block;margin-top:3px;font-size:.74rem;color:var(--text-3);line-height:1.3}
+.measures{display:grid;gap:7px;margin-top:16px}
+.measures div{display:grid;grid-template-columns:120px minmax(0,1fr);gap:12px;padding:9px 12px;border-radius:9px;border:1px solid var(--line);background:rgba(15,23,42,.45);font-size:.85rem;color:var(--text-2);line-height:1.4}
+.measures b{font-family:var(--mono);font-size:.68rem;letter-spacing:.12em;text-transform:uppercase;color:var(--c,var(--accent));padding-top:2px}
+.micro{margin-top:14px;padding:14px 16px;border-radius:var(--radius);border:1px dashed rgba(251,191,36,.45);background:rgba(251,191,36,.06)}
+.micro h4{font-size:.95rem;margin-bottom:4px}
+.micro p{font-size:.84rem;color:var(--text-2);line-height:1.5}
+
+/* ventanas en vivo */
+.live-wrap{position:relative;width:100%;height:100%;display:grid;grid-template-columns:minmax(300px,380px) minmax(0,1fr);gap:18px}
+.live-side{align-self:center}
+.live-side .panel{width:100%}
+.win{position:relative;min-width:0;border:1px solid var(--line);border-radius:16px;background:#070d1a;overflow:hidden;display:flex;flex-direction:column;box-shadow:0 24px 60px rgba(0,0,0,.45)}
+.win-head{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:9px 14px;border-bottom:1px solid var(--line);background:rgba(8,14,27,.95)}
+.win-head .dots{display:flex;gap:6px}.win-head .dots i{width:10px;height:10px;border-radius:50%;background:rgba(148,163,184,.28)}
+.win-head code{font-family:var(--mono);font-size:.74rem;color:var(--text-2);flex:1;text-align:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.win-head .acts{display:flex;gap:6px}
+.win-head .btn-ghost{padding:5px 10px;font-size:.72rem}
+.win-body{position:relative;flex:1;min-height:0}
+.win-body iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:#0b1222}
+.win-fb{position:absolute;inset:0;display:none;place-items:center;align-content:center;gap:12px;text-align:center;padding:24px;background:#070d1a}
+.win-fb img{max-width:100%;max-height:100%;object-fit:contain;position:absolute;inset:0;margin:auto}
+.win-fb p{position:relative;font-size:.9rem;color:var(--text-2);max-width:42ch;line-height:1.5}
+.win.fallback .win-fb{display:grid}
+.win-load{position:absolute;inset:0;display:grid;place-items:center;font-family:var(--mono);font-size:.72rem;letter-spacing:.14em;color:var(--text-3);text-transform:uppercase;pointer-events:none}
+
+/* reels */
+.slide[data-layout="media"]{padding:0}
+.media{position:absolute;inset:0;background:#000}
+.media iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.media-next{position:absolute;right:18px;bottom:18px;z-index:5;opacity:.35;transition:opacity .3s}
+.media-next:hover{opacity:1}
+
+/* chat de AIreGPT */
+.chatdemo{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:30px;align-items:center;width:min(1180px,100%);margin:0 auto}
+.phone{width:340px;height:min(640px,70vh);border-radius:40px;border:3px solid #00f2fe;background:#1c1c1e;box-shadow:0 0 0 1px #3a3a3c,0 30px 80px rgba(0,0,0,.8),0 0 28px 6px rgba(0,242,254,.45);padding:10px;position:relative;font-family:'Poppins',var(--font)}
+.screen{position:relative;width:100%;height:100%;border-radius:32px;overflow:hidden;background:#17212b;display:flex;flex-direction:column}
+.ch-head{flex:none;display:flex;align-items:center;gap:10px;padding:30px 14px 12px;background:linear-gradient(135deg,#1a1a3a,#4a3a8a);border-bottom:1px solid rgba(111,66,193,.45)}
+.ch-av{width:36px;height:36px;border-radius:50%;border:2px solid #00f2fe;background:rgba(0,0,0,.45);display:grid;place-items:center}
+.ch-av svg{width:20px;height:20px}
+.ch-name{font-weight:800;font-size:.92rem}.ch-st{font-size:.64rem;color:#00f2fe;font-weight:600}
+.ch-body{flex:1;min-height:0;display:flex;flex-direction:column;justify-content:flex-end;gap:8px;padding:10px;overflow:hidden}
+.msg{display:none;flex-direction:column;max-width:88%;animation:fin .4s ease both}
+.msg.on{display:flex}
+@keyframes fin{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+.msg.u{align-self:flex-end;align-items:flex-end}
+.bub{padding:8px 11px;border-radius:13px;font-size:.74rem;line-height:1.45}
+.u .bub{background:#2b5278;border:1px solid #3a6a99;border-bottom-right-radius:3px}
+.b .bub{background:#212d3b;border:1px solid #2a3a4a;border-bottom-left-radius:3px;color:#e8e8e8}
+.mt{font-size:.58rem;color:rgba(255,255,255,.3);margin-top:2px}
+.u .mt{color:rgba(42,171,238,.75)}
+.cardm{border-radius:10px;overflow:hidden;border:1px solid var(--cc,#00f2fe);box-shadow:0 0 14px color-mix(in srgb,var(--cc,#00f2fe) 30%,transparent);width:250px}
+.cardm .hd{padding:8px 10px;background:linear-gradient(135deg,#0a1a2a,#0d2a40);font-size:.68rem;font-weight:800;color:var(--cc,#00f2fe)}
+.cardm .hd small{display:block;font-weight:500;color:rgba(255,255,255,.55);font-size:.58rem}
+.cardm .bd{padding:8px 10px;background:#0d1c26;display:grid;gap:5px}
+.cardm .row{display:flex;justify-content:space-between;align-items:center;font-size:.6rem;color:rgba(255,255,255,.45);text-transform:uppercase;letter-spacing:.04em}
+.cardm .row b{font-family:'JetBrains Mono',monospace;font-size:.82rem;color:#ff4dff;text-transform:none}
+.cardm .row b.y{color:#ffd84d}.cardm .row b.c{color:#7eb8ff}
+.cardm .tip{font-size:.64rem;line-height:1.4;color:#cfe6f2;padding:6px 8px;border-radius:7px;background:rgba(0,242,254,.06);border:1px solid rgba(0,242,254,.2)}
+.typing{display:none;gap:4px;padding:9px 12px;background:#212d3b;border-radius:12px;width:fit-content}
+.typing.on{display:flex}
+.typing i{width:6px;height:6px;border-radius:50%;background:#00f2fe;animation:bo 1.2s infinite}
+.typing i:nth-child(2){animation-delay:.2s}.typing i:nth-child(3){animation-delay:.4s}
+@keyframes bo{0%,60%,100%{transform:none}30%{transform:translateY(-4px)}}
+.ch-in{flex:none;margin:8px;padding:10px 14px;border-radius:22px;background:rgba(255,255,255,.07);font-size:.7rem;color:rgba(199,210,255,.5)}
+.qrbox{display:grid;justify-items:center;gap:12px;text-align:center}
+.qrbox .qr{width:220px;height:220px;border-radius:16px;overflow:hidden;box-shadow:0 0 0 6px rgba(255,255,255,.06),0 20px 50px rgba(0,0,0,.5)}
+.qrbox .qr svg{width:100%;height:100%;display:block}
+.qrbox small{font-family:var(--mono);font-size:.68rem;letter-spacing:.14em;text-transform:uppercase;color:var(--text-3)}
+
+/* mapas de proyectos */
+.mk{width:18px;height:18px;border-radius:50%;background:var(--c);border:2px solid #fff;box-shadow:0 0 0 6px color-mix(in srgb,var(--c) 28%,transparent),0 0 22px var(--c);position:relative}
+.mk.sq{border-radius:4px}
+.mk.plan{background:transparent;border:2px dashed var(--c);box-shadow:0 0 14px color-mix(in srgb,var(--c) 40%,transparent)}
+.mk.pulse::after{content:"";position:absolute;inset:-8px;border-radius:50%;border:2px solid var(--c);animation:pl 2.4s infinite}
+@keyframes pl{0%{transform:scale(.6);opacity:.9}100%{transform:scale(2.2);opacity:0}}
+.mk-l{position:absolute;left:24px;top:-1px;white-space:nowrap;font:700 12px Inter,sans-serif;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.9)}
+.legend{display:flex;flex-wrap:wrap;gap:8px 18px;margin-top:14px;font-size:.8rem;color:var(--text-2)}
+.legend span{display:inline-flex;align-items:center;gap:8px}
+.legend i{width:12px;height:12px;border-radius:50%;background:var(--c);box-shadow:0 0 0 3px color-mix(in srgb,var(--c) 25%,transparent)}
+.legend i.sq{border-radius:3px}.legend i.plan{background:transparent;border:2px dashed var(--c);box-shadow:none}
+.nomap{display:none;margin-top:12px}
+.schem{display:none;position:absolute;right:var(--gutter);top:var(--top);bottom:var(--bottom);width:min(48vw,760px);border:1px solid var(--line);border-radius:18px;background:radial-gradient(circle at 50% 50%,rgba(34,211,238,.08),rgba(5,10,20,.6) 70%);overflow:hidden}
+.schem::before{content:"";position:absolute;inset:0;background-image:linear-gradient(rgba(148,163,184,.07) 1px,transparent 1px),linear-gradient(90deg,rgba(148,163,184,.07) 1px,transparent 1px);background-size:40px 40px}
+.schem .mk{position:absolute;transform:translate(-50%,-50%)}
+.schem small{position:absolute;left:16px;bottom:12px;font-family:var(--mono);font-size:.62rem;letter-spacing:.12em;text-transform:uppercase;color:var(--text-3)}
+body.no-map .schem{display:block}
+body.no-map .nomap{display:flex}
+
+/* contacto */
+.ways{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:20px}
+.contacts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:18px}
+.contact{display:grid;grid-template-columns:minmax(0,1fr) 120px;gap:14px;align-items:center;padding:18px 20px;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius)}
+.contact-name{font-size:1.15rem;font-weight:700}
+.contact-role{display:block;margin-top:2px;font-family:var(--mono);font-size:.66rem;letter-spacing:.14em;text-transform:uppercase;color:var(--accent)}
+.contact a{display:block;margin-top:6px;font-family:var(--mono);font-size:.82rem;color:var(--text-2);text-decoration:none}
+.contact a:hover{color:var(--accent)}
+.contact .qr{width:120px;height:120px;border-radius:10px;overflow:hidden}
+.contact .qr svg{width:100%;height:100%;display:block}
+
+/* logos */
+.logos{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:clamp(30px,5vw,80px);margin-top:42px}
+.logos img,.logos svg{height:clamp(46px,7vh,76px);width:auto;opacity:.95}
+.logos img.wide{height:clamp(40px,6vh,64px)}
+
+/* barra */
+.bar{position:fixed;left:var(--gutter);right:var(--gutter);bottom:var(--bar-bottom);z-index:30;display:flex;justify-content:space-between;align-items:center;gap:12px;pointer-events:none;transition:opacity .4s}
+.bar>*{pointer-events:auto}
+body.media .bar{opacity:0}
+body.media .bar:hover{opacity:1}
+.meta{display:flex;align-items:center;gap:12px;padding:9px 16px;border-radius:999px;background:rgba(8,14,27,.78);border:1px solid var(--line);backdrop-filter:blur(8px);font-family:var(--mono);font-size:.68rem;letter-spacing:.1em;text-transform:uppercase;color:var(--text-2);min-width:0}
+.meta .dot{width:3px;height:3px;border-radius:50%;background:var(--text-3);flex:none}
+.slide-title{color:var(--accent);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.counter-btn{display:inline-flex;align-items:center;gap:6px;border:0;background:none;cursor:pointer;font:inherit;letter-spacing:inherit;color:var(--text);font-variant-numeric:tabular-nums}
+.actions{display:flex;align-items:center;gap:8px}
+.mode-switch{display:inline-flex;padding:3px;border-radius:999px;background:rgba(8,14,27,.78);border:1px solid var(--line)}
+.mode-switch button{border:0;background:none;cursor:pointer;padding:8px 13px;border-radius:999px;font-family:var(--mono);font-size:.66rem;letter-spacing:.1em;text-transform:uppercase;color:var(--text-2)}
+.mode-switch button[aria-pressed="true"]{background:var(--accent);color:#03121c}
+.clock{font-family:var(--mono);font-size:.7rem;color:var(--text-3);padding:0 6px;font-variant-numeric:tabular-nums;cursor:pointer;border:0;background:none}
+.icon-btn{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;cursor:pointer;background:rgba(8,14,27,.78);border:1px solid var(--line);color:var(--text)}
+.icon-btn svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.icon-btn:hover{background:var(--accent);color:#03121c;border-color:var(--accent)}
+.icon-btn:disabled{opacity:.3;pointer-events:none}
+.index{position:fixed;left:var(--gutter);bottom:calc(var(--bar-bottom) + 56px);z-index:40;width:min(440px,calc(100vw - 2 * var(--gutter)));max-height:70vh;overflow:auto;padding:8px;background:rgba(8,14,27,.97);border:1px solid var(--line);border-radius:16px;box-shadow:0 24px 60px rgba(0,0,0,.55);opacity:0;transform:translateY(8px);visibility:hidden;transition:opacity .25s,transform .25s,visibility 0s linear .25s}
+.index.is-open{opacity:1;transform:none;visibility:visible;transition:opacity .25s,transform .25s,visibility 0s}
+.index-label{display:block;padding:12px 10px 6px;font-family:var(--mono);font-size:.62rem;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--text-3)}
+.index button{display:flex;align-items:center;gap:12px;width:100%;padding:8px 10px;cursor:pointer;border:0;border-radius:8px;background:none;text-align:left;font-size:.88rem;color:var(--text-2)}
+.index button b{font-family:var(--mono);font-size:.7rem;font-weight:500;color:var(--text-3);width:20px}
+.index button em{margin-left:auto;font-style:normal;font-family:var(--mono);font-size:.6rem;color:var(--text-3)}
+.index button:hover{background:var(--surface-hover);color:var(--text)}
+.index button[aria-current="true"]{background:var(--accent-soft);color:var(--text)}
+.mapboxgl-ctrl-bottom-left,.mapboxgl-ctrl-bottom-right{opacity:.55}
+
+@media (max-width:1100px){.cards--4,.devices,.specs{grid-template-columns:repeat(2,minmax(0,1fr))}.parts{grid-template-columns:repeat(3,minmax(0,1fr))}.cycle{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.stage{margin-right:0}.stage::before,.stage::after{display:none}}
+@media (max-width:900px){
+  body{overflow:auto}.panel,.panel--wide,.panel--full{width:100%}
+  .cards--2,.cards--3,.cols,.prod,.chatdemo,.contacts,.ways,.live-wrap{grid-template-columns:1fr}
+  .prod-ph{height:40vh}.brand-sep,.brand-ev{display:none}.scrim[data-mode="side"]::after{background:rgba(5,10,20,.82)}
+}
+@media (max-height:820px) and (min-width:901px){
+  h2{font-size:clamp(1.4rem,2.1vw,2rem);margin-bottom:6px}.lead{font-size:.92rem;line-height:1.5}
+  .panel{padding:clamp(18px,2vw,28px)}.cards{margin-top:14px;gap:10px}.card{padding:14px}
+  .dev{grid-template-rows:150px auto}.dev .ph img{max-height:140px}
+}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition-duration:.01ms!important;transition-delay:0s!important}}
+</style>
+</head>
+<body>
+
+<div id="map" class="off" aria-hidden="true"></div>
+<div class="scrim" id="scrim" data-mode="cover"></div>
+<div class="edges"></div>
+<div class="grid"></div>
+<div class="progress"><span id="progress"></span></div>
+<div class="brand"><span class="logo-w" role="img" aria-label="Smability"></span><span class="brand-sep"></span><span class="brand-ev">Cerremos el ciclo · 3 dic 2026</span></div>
+
+<main class="deck" id="deck">
+
+  <!-- REEL INTRO -->
+  <section class="slide" id="s-reel1" data-deck="both" data-layout="media" data-title="Reel de apertura" data-view="none" data-reel="../reelintro/?lang=es">
+    <div class="media"><iframe title="Reel de apertura" allow="autoplay; fullscreen"></iframe>
+      <button class="btn-ghost media-next" type="button" data-next>Continuar →</button></div>
+  </section>
+
+  <!-- PORTADA -->
+  <section class="slide" id="s-cover" data-deck="both" data-layout="cover" data-title="Cerremos el ciclo" data-view="overview">
+    <div class="panel panel--cover">
+      <span class="kicker rv" style="--i:0">Smability · 3 de diciembre de 2026</span>
+      <h1 class="rv" style="--i:1">Cerremos <span class="grad">el ciclo</span></h1>
+      <p class="cover-sub rv" style="--i:2">Aire, agua y tierra: del sensor en campo a la decisión en tu mano</p>
+      <div class="parts">
+        <button type="button" class="part rv" style="--i:3" data-go="s-quienes"><span class="part-num">00</span><span class="part-title">Quiénes somos</span></button>
+        <button type="button" class="part rv" style="--i:4" data-go="s-sol"><span class="part-num">01</span><span class="part-title">Soluciones</span></button>
+        <button type="button" class="part rv" style="--i:5" data-go="s-modelos"><span class="part-num">02</span><span class="part-title">Modelos de aire y lluvia</span></button>
+        <button type="button" class="part rv" style="--i:6" data-go="s-aire"><span class="part-num">03</span><span class="part-title">AIreGPT</span></button>
+        <button type="button" class="part rv" style="--i:7" data-go="s-ibero"><span class="part-num">04</span><span class="part-title">Proyectos clave</span></button>
+        <button type="button" class="part rv" style="--i:8" data-go="s-agro"><span class="part-num">05</span><span class="part-title">Lo que viene</span></button>
+      </div>
+      <div class="cover-meta rv" style="--i:9">
+        <span><strong>Horacio Jiménez</strong> · Cofundador y CEO</span>
+        <span><strong>Octavio Jiménez</strong> · Cofundador · Operaciones y Crecimiento</span>
+      </div>
+      <p class="hint rv" style="--i:10"><kbd>←</kbd> <kbd>→</kbd> navegar · <kbd>M</kbd> índice · <kbd>F</kbd> pantalla completa · <kbd>R</kbd> respaldo de ventanas en vivo</p>
+    </div>
+  </section>
+
+  <!-- QUIÉNES SOMOS -->
+  <section class="slide" id="s-quienes" data-deck="both" data-layout="full" data-title="Quiénes somos" data-part="0" data-view="overview">
+    <div class="panel panel--full">
+      <span class="kicker rv" style="--i:0">00 · Quiénes somos</span>
+      <h2 class="rv" style="--i:1">Inteligencia ambiental hecha en México, de punta a punta</h2>
+      <p class="lead rv" style="--i:2">Diseñamos y fabricamos nuestros equipos, los calibramos de forma autónoma, convertimos sus datos en modelos y los entregamos como alertas en el celular. Somos dueños de cada capa: por eso podemos cerrar el ciclo.</p>
+      <div class="cards cards--4">
+        <div class="card metric rv" style="--i:3"><span class="metric-value" data-count="9">9</span><span class="metric-label">Años operando</span><p class="lead">Hardware propio vendido, instalado y mantenido desde 2017</p></div>
+        <div class="card metric rv" style="--i:4"><span class="metric-value" data-count="60" data-suffix="+">60+</span><span class="metric-label">Nodos vendidos</span><p class="lead">Aire, clima y agua</p></div>
+        <div class="card metric rv" style="--i:5"><span class="metric-value" data-count="3">3</span><span class="metric-label">Países</span><p class="lead">México · Guatemala · Colombia</p></div>
+        <div class="card metric rv" style="--i:6"><span class="metric-value" data-count="1">1</span><span class="metric-label">Patente en trámite</span><p class="lead">SMAA micro, en conjunto con la IBERO CDMX</p></div>
+      </div>
+      <h3 class="rv" style="--i:7;margin-top:22px">Cuatro capas, un solo ciclo</h3>
+      <div class="cycle">
+        <div class="stage rv" style="--i:8"><b>01 · Equipos</b><h4>SMAA · CHAAK · SMAWA</h4><p>Electrónica, firmware y carcasas propias. Aire, clima, lluvia y agua.</p></div>
+        <div class="stage rv" style="--i:9"><b>02 · Autocalibración</b><h4>Mínimo mantenimiento</h4><p>Cada equipo corrige su deriva solo, con actualización remota.</p></div>
+        <div class="stage rv" style="--i:10"><b>03 · SMAA OS</b><h4>Modelos y APIs</h4><p>Modelos de aire y lluvia por ciudad, en la nube (AWS), cada minuto.</p></div>
+        <div class="stage rv" style="--i:11"><b>04 · AIreGPT</b><h4>Alertas hiperlocales</h4><p>Un agente de IA que avisa según dónde vives y trabajas.</p></div>
+      </div>
+      <div class="chips rv" style="--i:12">
+        <span class="chip">SEDEMA</span><span class="chip">SECTEI</span><span class="chip">UNAM</span><span class="chip">IBERO</span><span class="chip">ITESO</span><span class="chip">UAM</span><span class="chip">Anáhuac</span><span class="chip">Greenpeace México</span><span class="chip">GIZ</span><span class="chip">SkyAlert</span><span class="chip">Corredor Verde</span><span class="chip"><b>Fondo EPIC · U. de Chicago</b> · cohorte 2026</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- POR QUÉ (solo 45) -->
+  <section class="slide" id="s-porque" data-deck="45" data-layout="side" data-title="Por qué" data-part="0" data-view="overview">
+    <div class="panel panel--wide">
+      <span class="kicker rv" style="--i:0">00 · Por qué</span>
+      <h2 class="rv" style="--i:1">El aire, el agua y la lluvia cambian por calle. Los datos no llegan a esa escala.</h2>
+      <p class="lead rv" style="--i:2">Las redes oficiales son pocas y caras, y sus datos rara vez llegan a la persona que tiene que decidir: si sale a correr, si llena la cisterna o si espera a que pase la tormenta.</p>
+      <div class="cards cards--3">
+        <div class="card rv" style="--i:3;--c:var(--c-aire)"><span class="card-num">Pocas estaciones</span><h4>Cobertura escasa</h4><p>Muchas ciudades de Latinoamérica tienen pocas estaciones de referencia, o ninguna.</p></div>
+        <div class="card rv" style="--i:4;--c:var(--c-clima)"><span class="card-num">Clima extremo</span><h4>Tormentas sin aviso local</h4><p>La lluvia intensa se forma y se va en minutos, en zonas de pocos kilómetros.</p></div>
+        <div class="card rv" style="--i:5;--c:var(--c-agua)"><span class="card-num">Agua</span><h4>Cisternas a ciegas</h4><p>Nadie sabe cuánta agua le queda hasta que se acaba.</p></div>
+      </div>
+      <div class="note rv" style="--i:6"><span><strong>Nuestra respuesta:</strong> medir donde está la gente, modelar la ciudad completa y avisar a cada quien según su ubicación.</span></div>
+    </div>
+  </section>
+
+  <!-- SOLUCIONES -->
+  <section class="slide" id="s-sol" data-deck="both" data-layout="full" data-title="Soluciones" data-part="1" data-view="overview">
+    <div class="panel panel--full">
+      <div class="panel-head">
+        <div><span class="kicker rv" style="--i:0">01 · Soluciones Smability</span>
+        <h2 class="rv" style="--i:1">Un equipo para cada parte del ciclo</h2></div>
+        <a class="btn-primary rv" style="--i:2" href="https://smability-digitaltwin.netlify.app/" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2 3 7v10l9 5 9-5V7z"/><path d="M3 7l9 5 9-5M12 12v10"/></svg>Gemelo digital</a>
+      </div>
+      <p class="lead rv" style="--i:2">Todos comparten la misma columna: celular con SIM incluida, nube en AWS, SMAA OS y AIreGPT. Se instalan solos o juntos en el mismo tubo.</p>
+      <div class="devices">
+        <button class="dev rv" style="--i:3;--c:var(--c-aire)" data-go="s-smaa"><div class="ph"><img src="img/smaa.png" alt="SMAA con su panel solar sobre el tubo"></div><div><span>Aire</span><b>SMAA</b><p>PM2.5, PM10, gases y ruido. Incluye SMAA micro para islas de calor.</p></div></button>
+        <button class="dev rv" style="--i:4;--c:var(--c-clima)" data-go="s-chaak"><div class="ph"><img src="img/chaak.png" alt="CHAAK: sensor meteorológico en lo alto del tubo"></div><div><span>Clima y lluvia</span><b>CHAAK</b><p>Viento, lluvia por radar, radiación, temperatura, humedad y presión.</p></div></button>
+        <button class="dev rv" style="--i:5;--c:var(--c-agua)" data-go="s-smawa"><div class="ph"><img src="img/smawa.png" alt="SMAWA con su sonda de nivel"></div><div><span>Agua</span><b>SMAWA</b><p>Nivel de cisternas, litros y días de autonomía, al centímetro.</p></div></button>
+        <button class="dev rv" style="--i:6;--c:var(--c-tierra)" data-go="s-agro"><div class="ph"><div class="soonph">SMAAgro<br>2027</div></div><div><span>Tierra</span><b>SMAAgro</b><p>Humedad, salinidad, temperatura y CO₂ del suelo. <span class="tag tag--soon" style="display:inline-block;margin-top:4px">Próximamente</span></p></div></button>
+      </div>
+    </div>
+  </section>
+
+  <!-- SMAA -->
+  <section class="slide" id="s-smaa" data-deck="both" data-layout="full" data-title="SMAA · aire" data-part="1" data-view="overview">
+    <div class="prod">
+      <div class="prod-ph rv" style="--i:0"><img src="img/smaa.png" alt="SMAA: carcasa con tomas de aire, panel solar y soporte sobre el tubo"></div>
+      <div class="panel" style="width:100%">
+        <span class="kicker rv" style="--i:1">01 · SMAA · Calidad del aire</span>
+        <h2 class="rv" style="--i:2">El aire de tu ciudad, medido donde la gente respira</h2>
+        <div class="specs rv" style="--i:3">
+          <div><b>1–5 min</b><span>entre lecturas</span></div><div><b>3.8 días</b><span>de autonomía sin sol</span></div><div><b>0.75 W</b><span>consumo nominal</span></div><div><b>2G/4G</b><span>SIM incluida</span></div>
+        </div>
+        <div class="measures rv" style="--i:4;--c:var(--c-aire)">
+          <div><b>Partículas</b><span>PM2.5 y PM10</span></div>
+          <div><b>Gases</b><span>2 a elegir: CO, O₃, NO₂, SO₂, H₂S, CH₄, NH₃, TRS</span></div>
+          <div><b>Ruido</b><span>Nivel sonoro, poco medido en la región</span></div>
+          <div><b>Energía</b><span>Panel solar de 10 W y batería de 72 Wh</span></div>
+        </div>
+        <div class="micro rv" style="--i:5">
+          <h4>SMAA micro · islas de calor</h4>
+          <p>Versión compacta para mapear temperatura y humedad a escala de calle. <strong style="color:var(--text)">Patente en trámite en conjunto con la IBERO CDMX.</strong></p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- CHAAK -->
+  <section class="slide" id="s-chaak" data-deck="both" data-layout="full" data-title="CHAAK · clima y lluvia" data-part="1" data-view="overview">
+    <div class="prod">
+      <div class="prod-ph rv" style="--i:0"><img src="img/chaak.png" alt="CHAAK: sensor meteorológico de estado sólido y carcasa en el tubo"></div>
+      <div class="panel" style="width:100%">
+        <span class="kicker rv" style="--i:1">01 · CHAAK · Estación meteorológica</span>
+        <h2 class="rv" style="--i:2">Clima y lluvia en tiempo real, sin partes móviles</h2>
+        <div class="specs rv" style="--i:3">
+          <div><b>0</b><span>partes móviles</span></div><div><b>500 mm/h</b><span>lluvia por radar</span></div><div><b>IP68</b><span>sensor sellado</span></div><div><b>2G/4G</b><span>SIM incluida</span></div>
+        </div>
+        <div class="measures rv" style="--i:4;--c:var(--c-clima)">
+          <div><b>Viento</b><span>Velocidad y dirección, ultrasónico; se orienta solo con su brújula</span></div>
+          <div><b>Lluvia</b><span>Intensidad por radar, minuto a minuto</span></div>
+          <div><b>Sol y aire</b><span>Radiación, temperatura, humedad y presión</span></div>
+          <div><b>Combo</b><span>Comparte tubo con SMAA: aire, clima y lluvia en un solo punto</span></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SMAWA -->
+  <section class="slide" id="s-smawa" data-deck="both" data-layout="full" data-title="SMAWA · agua" data-part="1" data-view="overview">
+    <div class="prod">
+      <div class="prod-ph rv" style="--i:0"><img src="img/smawa.png" alt="SMAWA: carcasa con antena y sonda de acero inoxidable"></div>
+      <div class="panel" style="width:100%">
+        <span class="kicker rv" style="--i:1">01 · SMAWA · Nivel de agua</span>
+        <h2 class="rv" style="--i:2">Sabes cuánta agua tienes y para cuántos días te alcanza</h2>
+        <div class="specs rv" style="--i:3">
+          <div><b>1 cm</b><span>de resolución</span></div><div><b>0–50 m</b><span>de rango, según sonda</span></div><div><b>5 min</b><span>entre lecturas</span></div><div><b>IP68</b><span>carcasa sellada</span></div>
+        </div>
+        <div class="measures rv" style="--i:4;--c:var(--c-agua)">
+          <div><b>Mide</b><span>Una sonda de presión en el fondo de la cisterna sigue cada cambio de nivel</span></div>
+          <div><b>Calcula</b><span>Litros, % de llenado, gasto por hora y días de autonomía</span></div>
+          <div><b>Avisa</b><span>Reporte cada hora por Telegram y tablero web</span></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- GEMELO (solo 45) -->
+  <section class="slide" id="s-gemelo" data-deck="45" data-layout="live" data-title="Gemelo digital en vivo" data-part="1" data-view="none">
+    <div class="live-wrap">
+      <div class="live-side"><div class="panel">
+        <span class="kicker rv" style="--i:0">01 · Gemelo digital</span>
+        <h2 class="rv" style="--i:1">Cada equipo, por dentro y en su sitio</h2>
+        <p class="lead rv" style="--i:2">El gemelo muestra SMAA y CHAAK pieza por pieza, en modo interior, y simula su emplazamiento en la ciudad. Lo usamos para diseñar, para vender y para guiar la instalación.</p>
+      </div></div>
+      <div class="win rv" style="--i:2" data-src="https://smability-digitaltwin.netlify.app/" data-name="gemelo">
+        <div class="win-head"><span class="dots"><i></i><i></i><i></i></span><code>smability-digitaltwin.netlify.app</code><span class="acts"><a class="btn-ghost" href="https://smability-digitaltwin.netlify.app/" target="_blank" rel="noopener">Abrir ↗</a></span></div>
+        <div class="win-body"><span class="win-load">Cargando…</span><iframe title="Gemelo digital" loading="lazy" allow="fullscreen"></iframe>
+          <div class="win-fb"><img alt="" data-fb="img/fb_gemelo.jpg"><p>Sin conexión al gemelo. Ábrelo en una pestaña con el botón de arriba.</p></div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- MODELOS -->
+  <section class="slide" id="s-modelos" data-deck="both" data-layout="live" data-title="Modelos de aire y lluvia" data-part="2" data-view="none">
+    <div class="live-wrap">
+      <div class="live-side"><div class="panel">
+        <span class="kicker rv" style="--i:0">02 · Modelos · CDMX</span>
+        <h2 class="rv" style="--i:1">Toda la ciudad, cada minuto: aire y lluvia</h2>
+        <p class="lead rv" style="--i:2">SMAA OS combina nuestros equipos con fuentes abiertas y corre en vivo dos modelos para la Ciudad de México.</p>
+        <div class="measures rv" style="--i:3">
+          <div style="--c:var(--c-aire)"><b>Aire</b><span>Índice de calidad del aire por zona, con el contaminante que manda</span></div>
+          <div style="--c:var(--c-clima)"><b>Lluvia</b><span>Celdas de lluvia que avanzan con el viento y su intensidad</span></div>
+        </div>
+        <p class="lead rv" style="--i:4;margin-top:12px;font-size:.84rem">Los mismos modelos alimentan las alertas de AIreGPT y están abiertos por API.</p>
+      </div></div>
+      <div class="win rv" style="--i:2" data-src="https://map.airegpt.ai/" data-name="mapa">
+        <div class="win-head"><span class="dots"><i></i><i></i><i></i></span><code>map.airegpt.ai · en vivo</code><span class="acts"><a class="btn-ghost" href="https://map.airegpt.ai/" target="_blank" rel="noopener">Abrir ↗</a></span></div>
+        <div class="win-body"><span class="win-load">Cargando mapa en vivo…</span><iframe title="Modelos de aire y lluvia en CDMX" loading="lazy" allow="geolocation; fullscreen"></iframe>
+          <div class="win-fb"><img alt="" data-fb="img/fb_mapa.jpg"><p>Sin conexión al mapa en vivo. Ábrelo en una pestaña con el botón de arriba.</p></div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- AIREGPT -->
+  <section class="slide" id="s-aire" data-deck="both" data-layout="full" data-title="AIreGPT" data-part="3" data-view="overview">
+    <div class="panel panel--full">
+      <span class="kicker rv" style="--i:0">03 · AIreGPT</span>
+      <h2 class="rv" style="--i:1">Del modelo a tu celular: alertas según dónde vives y trabajas</h2>
+      <p class="lead rv" style="--i:2">AIreGPT es nuestro agente de IA. Conversa en lenguaje natural, conoce tu casa y tu trabajo, y te avisa antes de que el aire empeore o llegue la tormenta. Una alerta llega a todos los que están en la zona afectada.</p>
+      <div class="cards cards--4">
+        <div class="card rv" style="--i:3;--c:var(--c-aire)"><span class="card-num">Pregunta</span><h4>¿Cómo está el aire?</h4><p>Respuestas con datos de tu zona, en segundos.</p></div>
+        <div class="card rv" style="--i:4;--c:var(--c-clima)"><span class="card-num">Lluvia</span><h4>Avisos de tormenta</h4><p>Lluvia intensa en camino, minutos antes, en casa o en el trabajo.</p></div>
+        <div class="card rv" style="--i:5;--c:var(--c-alert)"><span class="card-num">Contingencia</span><h4>Una alerta, toda la ciudad</h4><p>Cuando se declara contingencia, todos los usuarios se enteran a la vez.</p></div>
+        <div class="card rv" style="--i:6;--c:var(--c-vida)"><span class="card-num">Canales</span><h4>Telegram hoy</h4><p>WhatsApp entre diciembre 2026 y enero 2027.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- AIREGPT EN VIVO -->
+  <section class="slide" id="s-chat" data-deck="both" data-layout="full" data-title="AIreGPT en vivo" data-part="3" data-view="overview">
+    <div class="chatdemo">
+      <div class="panel" style="width:100%">
+        <span class="kicker rv" style="--i:0">03 · Pruébalo ahora</span>
+        <h2 class="rv" style="--i:1">Escanea y pregúntale a AIreGPT</h2>
+        <p class="lead rv" style="--i:2">El bot ya funciona para la Ciudad de México. Pregúntale por el aire o la lluvia de tu colonia y activa tus alertas de casa y trabajo.</p>
+        <div style="display:flex;gap:28px;align-items:center;margin-top:20px;flex-wrap:wrap">
+          <div class="qrbox rv" style="--i:3"><div class="qr" data-qr="bot"></div><small>t.me/airegptcdmx_bot</small></div>
+          <div class="rv" style="display:grid;gap:10px;--i:4">
+            <a class="btn-primary" href="https://t.me/airegptcdmx_bot" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 0C5.373 0 0 5.373 0 12s5.373 12 12 12 12-5.373 12-12S18.627 0 12 0zm5.894 8.221-1.97 9.28c-.145.658-.537.818-1.084.508l-3-2.21-1.447 1.394c-.16.16-.295.295-.605.295l.213-3.053 5.56-5.023c.242-.213-.054-.333-.373-.12L7.19 13.98 4.23 13.07c-.643-.204-.657-.643.136-.953l11.57-4.461c.537-.194 1.006.131.836.944z"/></svg>Abrir el bot</a>
+            <button class="btn-ghost" type="button" id="chat-replay">Repetir conversación</button>
+          </div>
+        </div>
+      </div>
+      <div class="phone rv" style="--i:2"><div class="screen">
+        <div class="ch-head"><div class="ch-av"><span class="logo-sq"></span></div><div><div class="ch-name">AIreGPT</div><div class="ch-st">● EN LÍNEA · Aire + Lluvia</div></div></div>
+        <div class="ch-body" id="chat">
+          <div class="msg u" data-at="0.6"><div class="bub">¿Cómo está el aire por Santa Fe? 😷</div><span class="mt">✓✓ 17:38</span></div>
+          <div class="typing" data-on="1.4" data-off="2.6"><i></i><i></i><i></i></div>
+          <div class="msg b" data-at="2.6"><div class="cardm"><div class="hd">🌫️ AIRE AHORA · SANTA FE<small>hace 1 min · modelo SMAA OS</small></div><div class="bd">
+            <div class="row">Calidad del aire<b class="y">Regular · 62</b></div><div class="row">PM2.5<b>38 µg/m³</b></div><div class="row">Ozono<b>21 ppb</b></div>
+            <div class="tip">💨 Si vas a hacer ejercicio, mejor antes de las 11:00.</div></div></div><span class="mt">17:38</span></div>
+          <div class="msg u" data-at="5.2"><div class="bub">¿Y va a llover cuando salga de la oficina? 🏢</div><span class="mt">✓✓ 17:39</span></div>
+          <div class="typing" data-on="6.0" data-off="7.2"><i></i><i></i><i></i></div>
+          <div class="msg b" data-at="7.2"><div class="cardm" style="--cc:#7eb8ff"><div class="hd" style="background:linear-gradient(135deg,#0a1a40,#0d2a80)">🌧️ LLUVIA · TU TRABAJO<small>Polanco · en 20 min</small></div><div class="bd" style="background:#080d1e">
+            <div class="row">Intensidad<b class="c">Moderada · ~6 mm/h</b></div>
+            <div class="tip" style="background:rgba(26,111,255,.08);border-color:rgba(26,111,255,.3)">☔ Sal antes de las 18:00 o lleva paraguas. Te aviso si cambia.</div></div></div><span class="mt">17:39</span></div>
+        </div>
+        <div class="ch-in">Pregúntale a AIreGPT…</div>
+      </div></div>
+    </div>
+  </section>
+
+  <!-- IBERO -->
+  <section class="slide" id="s-ibero" data-deck="both" data-layout="side" data-title="Campus IBERO" data-part="4" data-view="ibero">
+    <div class="panel">
+      <span class="kicker rv" style="--i:0">04 · Proyectos · IBERO CDMX</span>
+      <h2 class="rv" style="--i:1">Un campus instrumentado: aire, clima y agua</h2>
+      <p class="lead rv" style="--i:2">En el campus Santa Fe de la IBERO operan dos redes de Smability: una de calidad del aire y clima, y otra de nivel de agua en cisternas. Es nuestro laboratorio vivo y nuestro socio estratégico.</p>
+      <div class="cards cards--2">
+        <div class="card metric rv" style="--i:3"><span class="metric-value">4</span><span class="metric-label">Aire y clima</span><p class="lead">3 SMAA y 1 CHAAK</p></div>
+        <div class="card metric rv" style="--i:4"><span class="metric-value">5</span><span class="metric-label">Agua</span><p class="lead">5 SMAWA: 3 en la zona norte y 2 en la sur</p></div>
+      </div>
+      <div class="legend rv" style="--i:5">
+        <span><i style="--c:var(--c-aire)"></i>SMAA</span><span><i class="sq" style="--c:var(--c-clima)"></i>CHAAK</span><span><i style="--c:var(--c-agua)"></i>SMAWA</span>
+      </div>
+      <p class="lead rv" style="--i:6;margin-top:10px;font-size:.76rem;color:var(--text-3)">Ubicaciones aproximadas.</p>
+    </div>
+    <div class="schem" data-schem="ibero"><small>Campus Santa Fe · esquema</small></div>
+  </section>
+
+  <!-- PLATAFORMA SMAWA -->
+  <section class="slide" id="s-agua" data-deck="both" data-layout="live" data-title="Plataforma de agua en vivo" data-part="4" data-view="none">
+    <div class="live-wrap">
+      <div class="live-side"><div class="panel">
+        <span class="kicker rv" style="--i:0">04 · Red SMAWA · IBERO</span>
+        <h2 class="rv" style="--i:1">El agua del campus, en vivo</h2>
+        <p class="lead rv" style="--i:2">Cada cisterna reporta su nivel cada 5 minutos. El tablero calcula litros, consumo y días de autonomía, y manda un reporte por Telegram cada hora.</p>
+        <div class="measures rv" style="--i:3;--c:var(--c-agua)">
+          <div><b>Operación</b><span>Saber cuándo llenar y detectar fugas o consumos raros</span></div>
+          <div><b>Planeación</b><span>Historial de consumo por edificio y temporada</span></div>
+        </div>
+      </div></div>
+      <div class="win rv" style="--i:2" data-src="https://smawatelegram.netlify.app/" data-name="smawa">
+        <div class="win-head"><span class="dots"><i></i><i></i><i></i></span><code>Plataforma SMAWA · en vivo</code><span class="acts"><a class="btn-ghost" href="https://smawatelegram.netlify.app/" target="_blank" rel="noopener">Abrir ↗</a></span></div>
+        <div class="win-body"><span class="win-load">Cargando plataforma…</span><iframe title="Plataforma de consumo de agua SMAWA" loading="lazy"></iframe>
+          <div class="win-fb"><img alt="" data-fb="img/fb_smawa.jpg"><p>Sin conexión a la plataforma. Ábrela en una pestaña con el botón de arriba.</p></div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- GUATEMALA · EPIC -->
+  <section class="slide" id="s-epic" data-deck="both" data-layout="side" data-title="Guatemala · EPIC" data-part="4" data-view="gt">
+    <div class="panel">
+      <span class="kicker rv" style="--i:0">04 · Proyectos · Guatemala</span>
+      <h2 class="rv" style="--i:1">15 nodos para la Ciudad de Guatemala</h2>
+      <p class="lead rv" style="--i:2">Con el Fondo de Calidad del Aire de EPIC, de la Universidad de Chicago, desplegamos en 2027 una red de 15 nodos en la ciudad: nuestra primera red de esta escala fuera de México. La Universidad Rafael Landívar es nuestro socio estratégico en Guatemala.</p>
+      <div class="cards cards--2">
+        <div class="card metric rv" style="--i:3"><span class="metric-value">15</span><span class="metric-label">Nodos EPIC · 2027</span><p class="lead">Red de calidad del aire distribuida en la ciudad</p></div>
+        <div class="card metric rv" style="--i:4"><span class="metric-value">3</span><span class="metric-label">Ya operando</span><p class="lead">La base sobre la que crece la red</p></div>
+      </div>
+      <div class="legend rv" style="--i:5"><span><i style="--c:var(--c-vida)"></i>En operación</span><span><i class="plan" style="--c:var(--accent)"></i>EPIC · ubicación preliminar</span><span><i class="sq" style="--c:#fff"></i>U. Rafael Landívar</span></div>
+    </div>
+    <div class="schem" data-schem="gt"><small>Ciudad de Guatemala · esquema</small></div>
+  </section>
+
+  <!-- SOCIOS (solo 45) -->
+  <section class="slide" id="s-socios" data-deck="45" data-layout="full" data-title="Socios estratégicos" data-part="4" data-view="overview">
+    <div class="panel panel--full">
+      <span class="kicker rv" style="--i:0">04 · Socios estratégicos</span>
+      <h2 class="rv" style="--i:1">Academia que valida, ciudades que adoptan</h2>
+      <div class="cards cards--3">
+        <div class="card rv" style="--i:2"><img src="img/logo_ibero.png" alt="Universidad Iberoamericana Ciudad de México" style="height:70px;margin-bottom:14px"><h4>IBERO CDMX</h4><p>Campus instrumentado con redes de aire, clima y agua. Patente de SMAA micro en conjunto.</p></div>
+        <div class="card rv" style="--i:3"><img src="img/logo_landivar.png" alt="Universidad Rafael Landívar" style="height:54px;margin:8px 0 22px"><h4>Universidad Rafael Landívar</h4><p>Socio estratégico en Guatemala para el despliegue y la operación de la red.</p></div>
+        <div class="card rv" style="--i:4"><img src="img/logo_epic.png" alt="EPIC · Energy Policy Institute, University of Chicago" style="height:44px;margin:13px 0 27px"><h4>EPIC · U. de Chicago</h4><p>Fondo de Calidad del Aire, cohorte 2026: financia la red de 15 nodos en Guatemala.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SMAAGRO -->
+  <section class="slide" id="s-agro" data-deck="both" data-layout="full" data-title="Lo que viene · SMAAgro" data-part="5" data-view="overview">
+    <div class="panel panel--full">
+      <span class="kicker rv" style="--i:0">05 · Lo que viene</span>
+      <h2 class="rv" style="--i:1">SMAAgro: con la tierra, cerramos el ciclo</h2>
+      <p class="lead rv" style="--i:2">Ya medimos el aire, el clima y el agua. En 2027 llevamos la misma plataforma al suelo agrícola, para saber en continuo cuánta agua se aprovecha y cómo responde la tierra a las buenas prácticas.</p>
+      <div class="cycle">
+        <div class="stage rv" style="--i:3"><b style="color:var(--c-aire)">Aire</b><h4>SMAA</h4><p>Partículas, gases y ruido</p></div>
+        <div class="stage rv" style="--i:4"><b style="color:var(--c-clima)">Clima</b><h4>CHAAK</h4><p>Lluvia, viento y radiación</p></div>
+        <div class="stage rv" style="--i:5"><b style="color:var(--c-agua)">Agua</b><h4>SMAWA</h4><p>Nivel de cisternas y pozos</p></div>
+        <div class="stage rv" style="--i:6;border-color:rgba(192,138,91,.55)"><b style="color:var(--c-tierra)">Tierra · 2027</b><h4>SMAAgro</h4><p>El suelo, en continuo</p></div>
+      </div>
+      <h3 class="rv" style="--i:7;margin-top:20px">Qué va a medir SMAAgro</h3>
+      <div class="cards cards--4" style="margin-top:0">
+        <div class="card rv" style="--i:8;--c:var(--c-agua)"><span class="card-num">Humedad</span><h4>Perfil del suelo</h4><p>Agua en la zona de raíz y lo que se pierde por debajo.</p></div>
+        <div class="card rv" style="--i:9;--c:var(--c-sal)"><span class="card-num">Salinidad</span><h4>Conductividad eléctrica</h4><p>Acumulación de sales por riego y fertilización.</p></div>
+        <div class="card rv" style="--i:10;--c:var(--c-alert)"><span class="card-num">Temperatura</span><h4>Del suelo</h4><p>Controla la actividad biológica y los nutrientes.</p></div>
+        <div class="card rv" style="--i:11;--c:var(--c-vida)"><span class="card-num">CO₂</span><h4>Vida del suelo</h4><p>La variable que responde primero a las buenas prácticas.</p></div>
+      </div>
+      <div class="note rv" style="--i:12"><span><strong>Primer piloto en 2027</strong> en una zona agrícola del norte del país, con CHAAK y SMAWA en el pozo: aire, agua y tierra en el mismo tablero y en las mismas alertas.</span></div>
+    </div>
+  </section>
+
+  <!-- CÓMO TRABAJAR CON NOSOTROS -->
+  <section class="slide" id="s-contacto" data-deck="both" data-layout="full" data-title="Cómo trabajar con nosotros" data-view="overview">
+    <div class="panel panel--full">
+      <span class="kicker rv" style="--i:0">Cerremos el ciclo juntos</span>
+      <h2 class="rv" style="--i:1">Tres formas de empezar en 2027</h2>
+      <div class="ways">
+        <div class="card rv" style="--i:2"><span class="card-num">01</span><h4>Equipo + plataforma</h4><p>SMAA, CHAAK o SMAWA con su conectividad, tablero, API y alertas. Instalación guiada con el gemelo digital.</p></div>
+        <div class="card rv" style="--i:3"><span class="card-num">02</span><h4>Red llave en mano</h4><p>Diseñamos, instalamos y operamos una red para tu campus, empresa o ciudad, con modelos propios.</p></div>
+        <div class="card rv" style="--i:4"><span class="card-num">03</span><h4>Piloto</h4><p>Un sitio, unos meses, una pregunta concreta. Si funciona, escalamos.</p></div>
+      </div>
+      <div class="contacts">
+        <div class="contact rv" style="--i:5"><div><span class="contact-name">Horacio Jiménez</span><span class="contact-role">Cofundador y CEO</span><a href="mailto:horaciojimenez@smability.io">horaciojimenez@smability.io</a><a href="https://wa.me/526181386121" target="_blank" rel="noopener">WhatsApp +52 618 138 6121</a></div><div class="qr" data-qr="waH" title="WhatsApp de Horacio"></div></div>
+        <div class="contact rv" style="--i:6"><div><span class="contact-name">Octavio Jiménez</span><span class="contact-role">Cofundador · Operaciones y Crecimiento</span><a href="mailto:octaviojimenez@smability.io">octaviojimenez@smability.io</a><a href="https://wa.me/525519591531" target="_blank" rel="noopener">WhatsApp +52 55 1959 1531</a></div><div class="qr" data-qr="waO" title="WhatsApp de Octavio"></div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- PREGUNTAS -->
+  <section class="slide" id="s-preguntas" data-deck="both" data-layout="cover" data-title="Preguntas" data-view="overview">
+    <div class="panel panel--cover">
+      <span class="kicker rv" style="--i:0">Gracias</span>
+      <h1 class="rv" style="--i:1">¿Preguntas?</h1>
+      <p class="cover-sub rv" style="--i:2">smability.io · AIreGPT · gemelo digital</p>
+    </div>
+  </section>
+
+  <!-- REEL CIERRE -->
+  <section class="slide" id="s-reel2" data-deck="both" data-layout="media" data-title="Reel de cierre" data-view="none" data-reel="../reel/?lang=es">
+    <div class="media"><iframe title="Reel de cierre" allow="autoplay; fullscreen"></iframe>
+      <button class="btn-ghost media-next" type="button" data-next>Continuar →</button></div>
+  </section>
+
+  <!-- LOGOS -->
+  <section class="slide" id="s-fin" data-deck="both" data-layout="cover" data-title="Cerremos el ciclo" data-view="overview">
+    <div class="panel panel--cover" style="width:min(1180px,100%)">
+      <span class="kicker rv" style="--i:0">Smability · 3 de diciembre de 2026</span>
+      <h1 class="rv" style="--i:1">Cerremos <span class="grad">el ciclo</span></h1>
+      <div class="logos rv" style="--i:2">
+        <span class="logo-w" role="img" aria-label="Smability"></span>
+        <img class="wide" src="img/logo_epic.png" alt="EPIC · Energy Policy Institute, University of Chicago">
+        <img src="img/logo_ibero.png" alt="Universidad Iberoamericana Ciudad de México" style="height:clamp(64px,10vh,104px)">
+        <img class="wide" src="img/logo_landivar.png" alt="Universidad Rafael Landívar">
+      </div>
+      <div class="cover-meta rv" style="--i:3">
+        <span><strong>Horacio Jiménez</strong> · horaciojimenez@smability.io · +52 618 138 6121</span>
+        <span><strong>Octavio Jiménez</strong> · octaviojimenez@smability.io · +52 55 1959 1531</span>
+      </div>
+    </div>
+  </section>
+</main>
+
+<div class="index" id="index" role="menu" aria-label="Índice"></div>
+<nav class="bar" aria-label="Navegación">
+  <div class="meta"><button type="button" class="counter-btn" id="btn-index" aria-expanded="false"><span id="counter">01 / 01</span></button><span class="dot"></span><span class="slide-title" id="slide-title"></span></div>
+  <div class="actions">
+    <button type="button" class="clock" id="clock" title="Tiempo de la sesión (clic para reiniciar)">00:00</button>
+    <div class="mode-switch" role="group" aria-label="Duración"><button type="button" data-mode="30">30 min</button><button type="button" data-mode="45">45 min</button></div>
+    <button type="button" class="icon-btn" id="btn-fs" aria-label="Pantalla completa"><svg viewBox="0 0 24 24"><path d="M8 3H5a2 2 0 0 0-2 2v3M21 8V5a2 2 0 0 0-2-2h-3M3 16v3a2 2 0 0 0 2 2h3M16 21h3a2 2 0 0 0 2-2v-3"/></svg></button>
+    <button type="button" class="icon-btn" id="btn-prev" aria-label="Anterior"><svg viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></svg></button>
+    <button type="button" class="icon-btn" id="btn-next" aria-label="Siguiente"><svg viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg></button>
+  </div>
+</nav>
+
+<script src="qr.js"></script>
+<script>
+const CONFIG = {
+  mapboxToken: 'pk.eyJ1Ijoia2lsb2JhdG8iLCJhIjoiY21jd2g2b3RzMDJiNDJxcTA0cTFhZmE4OCJ9.u5zPxYCxqEaF2jnj32l4ng',
+  views: {
+    overview: {center:[-99.165, 19.40], zoom:11.2, pitch:48, bearing:-18},
+    ibero:    {center:[-99.2640, 19.3694], zoom:16.35, pitch:62, bearing:-24},
+    gt:       {center:[-90.515, 14.612], zoom:11.6, pitch:45, bearing:12}
+  }
+};
+const $ = (s,r=document) => r.querySelector(s), $$ = (s,r=document) => [...r.querySelectorAll(s)];
+const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/* ---------- nodos (ubicaciones aproximadas / preliminares) ---------- */
+const NODES = {
+  ibero: [
+    {t:'SMAA', c:'var(--c-aire)', ll:[-99.2653, 19.3699]}, {t:'SMAA', c:'var(--c-aire)', ll:[-99.2627, 19.3698]}, {t:'SMAA', c:'var(--c-aire)', ll:[-99.2641, 19.3686]},
+    {t:'CHAAK', c:'var(--c-clima)', ll:[-99.2639, 19.3704], sq:true},
+    {t:'SMAWA', c:'var(--c-agua)', ll:[-99.2652, 19.3713]}, {t:'SMAWA', c:'var(--c-agua)', ll:[-99.2640, 19.3717]}, {t:'SMAWA', c:'var(--c-agua)', ll:[-99.2628, 19.3711]},
+    {t:'SMAWA', c:'var(--c-agua)', ll:[-99.2648, 19.3675]}, {t:'SMAWA', c:'var(--c-agua)', ll:[-99.2633, 19.3677]}
+  ],
+  gt: (()=>{ let s = 20271; const r = () => (s = (s*1664525 + 1013904223) >>> 0)/4294967296, out = [];
+    const C = [-90.522, 14.618];
+    for(let i=0;i<15;i++){ const a = i/15*Math.PI*2 + r()*.5, d = .018 + Math.sqrt(r())*.055; out.push({t:'', c:'var(--accent)', ll:[C[0] + Math.cos(a)*d*1.05, C[1] + Math.sin(a)*d*.95], plan:true}); }
+    out.push({t:'', c:'var(--c-vida)', ll:[-90.5133, 14.6270], pulse:true}, {t:'', c:'var(--c-vida)', ll:[-90.5300, 14.6005], pulse:true}, {t:'', c:'var(--c-vida)', ll:[-90.4985, 14.5880], pulse:true});
+    out.push({t:'U. Rafael Landívar', c:'#ffffff', ll:[-90.4831, 14.5948], sq:true});
+    return out; })()
+};
+
+/* esquema de respaldo (si Mapbox no carga): los mismos nodos sobre una retícula */
+$$('[data-schem]').forEach(box => { const L = NODES[box.dataset.schem], xs = L.map(n => n.ll[0]), ys = L.map(n => n.ll[1]);
+  const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
+  L.forEach(n => { const el = document.createElement('div'); el.className = 'mk' + (n.sq ? ' sq' : '') + (n.plan ? ' plan' : '') + (n.pulse ? ' pulse' : ''); el.style.setProperty('--c', n.c);
+    el.style.left = (12 + 76*(n.ll[0] - x0)/(x1 - x0 || 1)) + '%'; el.style.top = (12 + 76*(1 - (n.ll[1] - y0)/(y1 - y0 || 1))) + '%';
+    if(n.t && box.dataset.schem === 'gt'){ const l = document.createElement('span'); l.className = 'mk-l'; l.textContent = n.t; el.appendChild(l); }
+    box.appendChild(el); }); });
+
+/* ---------- mapa ---------- */
+let map = null, mapReady = false, markers = {};
+function loadMapbox(){
+  const sc = document.createElement('script'); sc.src = 'https://api.mapbox.com/mapbox-gl-js/v3.6.0/mapbox-gl.js';
+  sc.onload = initMap; sc.onerror = () => document.body.classList.add('no-map'); document.head.appendChild(sc);
+}
+function initMap(){
+  try{
+    if(!window.mapboxgl || (mapboxgl.supported && !mapboxgl.supported())) throw 0;
+    mapboxgl.accessToken = CONFIG.mapboxToken;
+    map = new mapboxgl.Map({container:'map', style:'mapbox://styles/mapbox/standard', config:{basemap:{lightPreset:'night', showPointOfInterestLabels:false, showTransitLabels:false}},
+      ...CONFIG.views.overview, interactive:false, attributionControl:true, antialias:false, fadeDuration:0, maxPitch:85});
+    map.on('error', e => console.warn('Mapbox:', e && e.error && e.error.message));
+    map.on('style.load', () => {
+      mapReady = true;
+      for(const k of ['ibero','gt']){ markers[k] = NODES[k].map(n => { const el = document.createElement('div'); el.className = 'mk' + (n.sq ? ' sq' : '') + (n.plan ? ' plan' : '') + (n.pulse ? ' pulse' : ''); el.style.setProperty('--c', n.c);
+        if(n.t && k === 'gt') { const l = document.createElement('span'); l.className = 'mk-l'; l.textContent = n.t; el.appendChild(l); }
+        return new mapboxgl.Marker({element:el}).setLngLat(n.ll); }); }
+      setView(slides[current] && slides[current].dataset.view, true);
+      // precarga de las vistas de proyectos
+      setTimeout(() => { if(currentView === 'overview'){ /* mosaicos en caché del navegador al pasar por ellas */ } }, 0);
+    });
+    setTimeout(() => { if(!mapReady) document.body.classList.add('no-map'); }, 15000);
+  }catch(_){ document.body.classList.add('no-map'); }
+}
+let currentView = null;
+function setView(v, instant){
+  const mp = $('#map');
+  if(!v || v === 'none'){ mp.classList.add('off'); currentView = v; return; }
+  if(!map || !mapReady){ return; }
+  mp.classList.remove('off');
+  if(v !== currentView){
+    const cam = CONFIG.views[v] || CONFIG.views.overview;
+    instant || reduceMotion ? map.jumpTo(cam) : map.flyTo({...cam, duration:2600, essential:true});
+    for(const k in markers) markers[k].forEach(m => (k === v ? m.addTo(map) : m.remove()));
+  }
+  currentView = v;
+}
+
+/* ---------- ventanas en vivo y reels ---------- */
+function activateWin(sl){
+  sl.querySelectorAll('.win').forEach(w => { const f = w.querySelector('iframe'); if(f && !f.src){ f.src = w.dataset.src; f.addEventListener('load', () => { const l = w.querySelector('.win-load'); if(l) l.remove(); }, {once:true}); } });
+}
+function setFallback(w, on){ w.classList.toggle('fallback', on); const im = w.querySelector('.win-fb img'); if(on && im && !im.src){ im.onerror = () => im.remove(); im.src = im.dataset.fb; } }
+function reel(sl, on){
+  const f = sl.querySelector('.media iframe'); if(!f) return;
+  if(on){ clearTimeout(f._t); if(!f.src || f.src === 'about:blank'){ f.src = sl.dataset.reel; f.onload = () => hookReel(f); } }
+  else if(f.src && f.src !== 'about:blank'){ clearTimeout(f._t); f._t = setTimeout(() => { if(!sl.classList.contains('is-active')) f.src = 'about:blank'; }, 700); }   // se descarga después del fundido (about:blank es blanco)
+}
+function hookReel(f){   // las flechas siguen funcionando aunque el foco esté dentro del reel (mismo sitio)
+  try{ f.contentWindow.addEventListener('keydown', e => { if(['ArrowRight','ArrowLeft','PageDown','PageUp'].includes(e.key)){ e.preventDefault(); e.stopPropagation(); (e.key === 'ArrowRight' || e.key === 'PageDown') ? next() : prev(); } }, true); }catch(_){}
+}
+
+/* ---------- chat de demostración ---------- */
+let chatTimers = [];
+function playChat(){
+  chatTimers.forEach(clearTimeout); chatTimers = [];
+  const items = $$('#chat .msg, #chat .typing'); items.forEach(x => x.classList.remove('on'));
+  items.forEach(x => {
+    if(x.classList.contains('typing')){ chatTimers.push(setTimeout(() => x.classList.add('on'), x.dataset.on*1000), setTimeout(() => x.classList.remove('on'), x.dataset.off*1000)); }
+    else chatTimers.push(setTimeout(() => x.classList.add('on'), x.dataset.at*1000));
+  });
+}
+$('#chat-replay').addEventListener('click', playChat);
+
+/* ---------- logo Smability en blanco (cuadro con la onda calada + «smability©» en Arial Bold) ---------- */
+let LID = 0;
+function logoSVG(square){ const id = 'wv' + (++LID);
+  const sq = `<mask id="${id}" maskUnits="userSpaceOnUse"><rect x="0" y="0" width="100" height="93" fill="#fff"/><path d="M-2 9.2 C 36 9.2, 64 84, 102 84" fill="none" stroke="#000" stroke-width="9.5"/></mask><rect x="0" y="0" width="100" height="93" fill="#fff" mask="url(#${id})"/>`;
+  if(square) return `<svg viewBox="0 0 100 93" style="width:100%;height:100%;display:block">${sq}</svg>`;
+  return `<svg viewBox="0 0 300 100" style="height:100%;width:auto;display:block;overflow:visible">${sq}<text x="105" y="95" textLength="174.5" lengthAdjust="spacingAndGlyphs" fill="#fff" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-weight="700" font-size="54">smability</text><circle cx="290" cy="88" r="6.4" fill="none" stroke="#fff" stroke-width="1.3" opacity=".8"/><text x="290" y="91.2" fill="#fff" font-family="Arial,sans-serif" font-weight="700" font-size="9" text-anchor="middle" opacity=".8">c</text></svg>`; }
+$$('.logo-w').forEach(el => el.innerHTML = logoSVG(false));
+$$('.logo-sq').forEach(el => el.innerHTML = logoSVG(true));
+
+/* ---------- QR ---------- */
+$$('[data-qr]').forEach(el => el.innerHTML = (window.QR || {})[el.dataset.qr] || '');
+
+/* ---------- navegación (modo 30 / 45) ---------- */
+const ALL = $$('.slide');
+let mode = '45', slides = [], current = 0;
+const inMode = (sl, m) => { const d = sl.dataset.deck || 'both'; return d === 'both' || d === m; };
+const PARTS = {'0':'00 · Quiénes somos','1':'01 · Soluciones','2':'02 · Modelos','3':'03 · AIreGPT','4':'04 · Proyectos clave','5':'05 · Lo que viene'};
+function setMode(m, go){
+  const keep = slides[current] && slides[current].id;
+  mode = m; slides = ALL.filter(sl => inMode(sl, m));
+  ALL.forEach(sl => { const on = inMode(sl, m); sl.hidden = !on; if(!on){ sl.classList.remove('is-active'); sl.inert = true; } });
+  $$('.mode-switch [data-mode]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.mode === m)));
+  buildIndex();
+  let k = go != null ? go : Math.max(0, slides.findIndex(s => s.id === keep));
+  goTo(k, {instant:true});
+  try{ localStorage.setItem('cec-mode', m); }catch(_){}
+}
+function buildIndex(){
+  let h = '', last = null;
+  slides.forEach((s,k) => { const p = s.dataset.part || ''; if(p !== last){ h += `<span class="index-label">${p ? PARTS[p] : (k < 3 ? 'Inicio' : 'Cierre')}</span>`; last = p; }
+    h += `<button type="button" data-go="${k+1}"><b>${String(k+1).padStart(2,'0')}</b>${s.dataset.title}${s.dataset.deck === '45' ? '<em>45</em>' : ''}</button>`; });
+  $('#index').innerHTML = h;
+}
+function goTo(i, {instant=false} = {}){
+  i = Math.max(0, Math.min(slides.length - 1, i)); const prevSl = slides[current]; current = i; const sl = slides[i];
+  slides.forEach((s,k) => { const on = k === i; s.classList.toggle('is-active', on); s.setAttribute('aria-hidden', String(!on)); s.inert = !on; });
+  ALL.forEach(s => { if(s !== sl && s.dataset.reel) reel(s, false); });
+  if(sl.dataset.reel) reel(sl, true);
+  const pad = n => String(n).padStart(2,'0');
+  $('#progress').style.width = ((i+1)/slides.length*100) + '%';
+  $('#counter').textContent = `${pad(i+1)} / ${pad(slides.length)}`;
+  $('#slide-title').textContent = sl.dataset.title || '';
+  $('#scrim').dataset.mode = sl.dataset.layout === 'live' ? 'full' : sl.dataset.layout;
+  document.body.classList.toggle('media', sl.dataset.layout === 'media');
+  $('#btn-prev').disabled = i === 0;
+  $$('#index button').forEach(b => b.setAttribute('aria-current', String(+b.dataset.go === i+1)));
+  try{ history.replaceState(null, '', '#' + (i+1)); }catch(_){}
+  countUp(sl); fitPanel(sl); setView(sl.dataset.view, instant); activateWin(sl);
+  // precarga la ventana en vivo siguiente
+  const nx = slides[i+1]; if(nx && nx.dataset.layout === 'live') activateWin(nx);
+  if(sl.id === 's-chat') playChat();
+}
+const next = () => goTo(current + 1), prev = () => goTo(current - 1);
+function countUp(sl){
+  sl.querySelectorAll('[data-count]').forEach(el => { const T = +el.dataset.count, suf = el.dataset.suffix || ''; if(reduceMotion){ el.textContent = T + suf; return; }
+    const t0 = performance.now(); cancelAnimationFrame(el._r); const tick = now => { const k = Math.min(1, (now - t0)/1100); el.textContent = Math.round(T*(1 - Math.pow(1-k,3))) + suf; if(k < 1) el._r = requestAnimationFrame(tick); }; el._r = requestAnimationFrame(tick); });
+}
+function fitPanel(sl){   // si un panel no cabe, se escala completo (sin scroll)
+  const p = sl.querySelector('.panel--full, .panel--wide, .panel--cover, .prod, .chatdemo, :scope > .panel'); if(!p || innerWidth < 900) { if(p) p.style.zoom = ''; return; }
+  p.style.zoom = ''; const cs = getComputedStyle(sl), avail = sl.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom), nat = p.scrollHeight;
+  if(nat > avail + 1) p.style.zoom = Math.max(.62, (avail - 8)/nat).toFixed(3);
+}
+function toggleIndex(force){ const open = force ?? !$('#index').classList.contains('is-open'); $('#index').classList.toggle('is-open', open); $('#btn-index').setAttribute('aria-expanded', String(open)); }
+document.addEventListener('click', e => {
+  const md = e.target.closest('[data-mode]'); if(md){ if(md.dataset.mode !== mode) setMode(md.dataset.mode); return; }
+  if(e.target.closest('[data-next]')){ next(); return; }
+  const go = e.target.closest('[data-go]');
+  if(go){ const v = go.dataset.go; if(isNaN(+v)){ let k = slides.findIndex(s => s.id === v); if(k < 0){ setMode('45'); k = slides.findIndex(s => s.id === v); } goTo(k); } else goTo(+v - 1); toggleIndex(false); return; }
+  if(!e.target.closest('#index, #btn-index')) toggleIndex(false);
+});
+$('#btn-index').addEventListener('click', () => toggleIndex());
+$('#btn-next').addEventListener('click', next); $('#btn-prev').addEventListener('click', prev);
+function toggleFullscreen(){ if(!document.fullscreenElement) document.documentElement.requestFullscreen?.().catch(()=>{}); else document.exitFullscreen?.(); }
+$('#btn-fs').addEventListener('click', toggleFullscreen);
+document.addEventListener('keydown', e => {
+  if(e.target.closest('input, textarea, select')) return;
+  switch(e.key){
+    case 'ArrowRight': case 'PageDown': e.preventDefault(); next(); break;
+    case 'ArrowLeft': case 'PageUp': e.preventDefault(); prev(); break;
+    case ' ': if(!e.target.closest('button,a')){ e.preventDefault(); e.shiftKey ? prev() : next(); } break;
+    case 'Home': goTo(0); break; case 'End': goTo(slides.length - 1); break;
+    case 'f': case 'F': toggleFullscreen(); break;
+    case 'm': case 'M': toggleIndex(); break;
+    case 'r': case 'R': slides[current].querySelectorAll('.win').forEach(w => setFallback(w, !w.classList.contains('fallback'))); break;
+    case 'Escape': toggleIndex(false); break;
+  }
+});
+let tx = null;
+addEventListener('touchstart', e => { tx = e.touches[0].clientX; }, {passive:true});
+addEventListener('touchend', e => { if(tx === null) return; const dx = e.changedTouches[0].clientX - tx; if(Math.abs(dx) > 60 && !e.target.closest('.win, .media')) (dx < 0 ? next : prev)(); tx = null; }, {passive:true});
+addEventListener('resize', () => fitPanel(slides[current]));
+
+/* ---------- reloj de la sesión ---------- */
+let t0 = null;
+function tickClock(){ if(t0){ const s = Math.floor((Date.now() - t0)/1000); $('#clock').textContent = `${String(Math.floor(s/60)).padStart(2,'0')}:${String(s%60).padStart(2,'0')}`; } setTimeout(tickClock, 500); }
+document.addEventListener('keydown', () => { if(!t0) t0 = Date.now(); }, {once:true});
+document.addEventListener('click', () => { if(!t0) t0 = Date.now(); }, {once:true});
+$('#clock').addEventListener('click', e => { e.stopPropagation(); t0 = Date.now(); });
+tickClock();
+
+/* ---------- arranque ---------- */
+{ let m = '45'; try{ m = localStorage.getItem('cec-mode') || '45'; }catch(_){} if(/[?&]modo=30/.test(location.search)) m = '30'; if(/[?&]modo=45/.test(location.search)) m = '45';
+  const h = /^#(\d+)$/.exec(location.hash || ''); setMode(m, h ? +h[1] - 1 : 0); }
+document.fonts && document.fonts.ready.then(() => fitPanel(slides[current]));
+loadMapbox();
+</script>
+</body>
+</html>

@@ -1,0 +1,15 @@
+# Cerremos el ciclo · presentación 3 dic 2026
+
+Página: `/cerremoselciclo/` (mismo sitio de Netlify que el gemelo y los reels).
+
+- Abre con `/reelintro/` y cierra con `/reel/` (embebidos; clic en ▶ dentro del reel para reproducir; las flechas siguen funcionando).
+- Modo **30 / 45 min** en la barra (o `?modo=30`): en 30 min se saltan «Por qué», «Gemelo digital en vivo» y «Socios estratégicos».
+- Teclas: ← → (o espacio) navegar · M índice · F pantalla completa · **R respaldo** de las ventanas en vivo · Inicio/Fin.
+- Reloj de la sesión en la barra: arranca con la primera tecla o clic; clic sobre el reloj para reiniciar.
+- Ventanas en vivo: gemelo digital, `map.airegpt.ai` y plataforma SMAWA. Cada una tiene botón «Abrir ↗».
+  Respaldo opcional: si se suben capturas como `img/fb_mapa.jpg`, `img/fb_smawa.jpg` y `img/fb_gemelo.jpg`, la tecla R las muestra.
+- AIreGPT: conversación de demostración + QR y botón al bot (t.me/airegptcdmx_bot).
+- Mapas (Mapbox Standard, noche): campus IBERO en 3D con 3 SMAA, 1 CHAAK y 5 SMAWA (3 norte, 2 sur; ubicaciones aproximadas)
+  y Ciudad de Guatemala con 15 nodos EPIC (ubicación preliminar), 3 en operación y la U. Rafael Landívar.
+  Si Mapbox no carga, se muestra un esquema con los mismos nodos. Las coordenadas están en `NODES` dentro de `index.html`.
+- Logos en blanco en `img/` (EPIC, IBERO, Landívar vienen de capturas; se pueden cambiar por los oficiales con el mismo nombre).
