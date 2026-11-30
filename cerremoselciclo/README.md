@@ -21,3 +21,4 @@ Página: `/cerremoselciclo/` (mismo sitio de Netlify que el gemelo y los reels).
 - Indicador del ciclo junto al logo (aire → clima → agua → tierra); se cierra en SMAAgro.
 - Mapas de Ibero y Guatemala: abren solos un nodo destacado y giran despacio; se detienen al tocar el mapa.
 - Lámina de modelos: mapa en vivo embebido desde https://rainappcdmx.netlify.app/ (se dibuja a 820 px mínimo para que cargue en modo escritorio); tecla R = captura del 30/11.
+- Video del teléfono (lámina de modelos): se reproduce una vez al entrar; botón abajo a la derecha para pausar, continuar o repetir.

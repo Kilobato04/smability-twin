@@ -188,6 +188,11 @@ h3{font-size:.82rem;font-family:var(--mono);font-weight:600;letter-spacing:.14em
 #s-modelos .live-wrap{grid-template-columns:minmax(270px,320px) minmax(0,1fr) auto}
 .phonevid{margin:0;align-self:center;display:flex;flex-direction:column;align-items:center;gap:10px;height:100%;justify-content:center;min-height:0}
 .pv-frame{height:min(100%,calc(100vh - 270px));aspect-ratio:540/1108;padding:9px;border-radius:34px;background:#0b0f19;border:2px solid rgba(34,211,238,.55);box-shadow:0 0 34px rgba(34,211,238,.18),0 24px 50px rgba(0,0,0,.55);overflow:hidden}
+.pv-frame{position:relative}
+.pv-btn{position:absolute;right:16px;bottom:16px;width:44px;height:44px;border-radius:50%;border:1px solid rgba(34,211,238,.6);background:rgba(7,13,26,.8);color:#e2e8f0;display:grid;place-items:center;cursor:pointer;backdrop-filter:blur(6px);box-shadow:0 6px 18px rgba(0,0,0,.45);transition:transform .2s,background .2s}
+.pv-btn:hover{transform:scale(1.08);background:rgba(34,211,238,.25)}
+.pv-btn svg{width:18px;height:18px;fill:currentColor;display:none}.pv-btn .i-again{fill:none}
+.pv-btn[data-st="playing"] .i-pause,.pv-btn[data-st="paused"] .i-play,.pv-btn[data-st="ended"] .i-again{display:block}
 .pv-frame video{width:100%;height:100%;display:block;object-fit:cover;border-radius:26px;background:#000}
 .phonevid figcaption{max-width:250px;text-align:center;font-size:.8rem;line-height:1.4;color:var(--text-3)}
 #s-modelos .live-side{align-self:stretch;display:flex;align-items:center;min-height:0}
@@ -611,7 +616,8 @@ body.media .bar:hover{opacity:1}
           <div class="win-fb"><img alt="Mapa de calidad del aire de la CDMX" data-fb="img/fb_mapa.jpg"><p>Captura del 30/11/26. Para verlo en vivo, usa el botón Abrir.</p></div></div>
       </div>
       <figure class="phonevid rv" style="--i:3">
-        <div class="pv-frame"><video src="video/airegpt_tormenta.mp4" poster="video/airegpt_tormenta.jpg" muted loop playsinline preload="metadata"></video></div>
+        <div class="pv-frame"><video src="video/airegpt_tormenta.mp4" poster="video/airegpt_tormenta.jpg" muted playsinline preload="metadata"></video>
+          <button type="button" class="pv-btn" data-pv aria-label="Pausar video"><svg class="i-pause" viewBox="0 0 24 24"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg><svg class="i-play" viewBox="0 0 24 24"><path d="M7 4.5v15l12-7.5z"/></svg><svg class="i-again" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg></button></div>
         <figcaption>Una tormenta en el mapa, consultada desde la mini app de AIreGPT en Telegram</figcaption>
       </figure>
     </div>
@@ -1009,6 +1015,12 @@ function reel(sl, on){
   if(on){ clearTimeout(f._t); if(!f.src || f.src === 'about:blank'){ f.src = sl.dataset.reel; f.onload = () => hookReel(f); } }
   else if(f.src && f.src !== 'about:blank'){ clearTimeout(f._t); f._t = setTimeout(() => { if(!sl.classList.contains('is-active')) f.src = 'about:blank'; }, 700); }   // se descarga después del fundido (about:blank es blanco)
 }
+/* video del teléfono: se reproduce una vez; botón de pausa / continuar / repetir */
+document.querySelectorAll('.phonevid').forEach(fg => { const v = fg.querySelector('video'), b = fg.querySelector('[data-pv]');
+  const st = () => { const s = v.ended ? 'ended' : v.paused ? 'paused' : 'playing'; b.dataset.st = s; b.setAttribute('aria-label', s === 'playing' ? 'Pausar video' : s === 'ended' ? 'Repetir video' : 'Reproducir video'); };
+  ['play','pause','ended'].forEach(ev => v.addEventListener(ev, st)); st();
+  b.addEventListener('click', e => { e.stopPropagation(); if(v.ended){ v.currentTime = 0; v.play(); } else v.paused ? v.play() : v.pause(); });
+});
 addEventListener('message', e => {
   if(e.origin !== location.origin || !e.data || e.data.type !== 'smability-reel-end' || e.data.reel !== 'intro') return;
   setTimeout(() => { if(slides[current] && slides[current].id === 's-reel1') next(); }, 3500);   // deja ver la tarjeta final y el QR
@@ -1083,7 +1095,7 @@ function goTo(i, {instant=false} = {}){
   FX.set(sl.dataset.fx === 'airrain');
   requestAnimationFrame(fitWins); setTimeout(fitWins, 900);
   updCycle(i);
-  document.querySelectorAll('.phonevid video').forEach(v => { if(sl.contains(v)){ v.playbackRate = 1; try{ v.currentTime = 0; }catch(_){} v.play().catch(() => {}); } else v.pause(); });
+  document.querySelectorAll('.phonevid video').forEach(v => { if(sl.contains(v)){ try{ v.currentTime = 0; }catch(_){} v.play().catch(() => {}); } else v.pause(); });
 }
 const next = () => goTo(current + 1), prev = () => goTo(current - 1);
 function countUp(sl){
