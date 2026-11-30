@@ -55,7 +55,7 @@ body.render #ctl,body.render #play,body.render #load{display:none!important}
   <button id="bVoz" type="button" aria-label="Voz en off" aria-pressed="true">VOZ</button>
   <button id="bFs" type="button" aria-label="Pantalla completa">⛶</button>
   <span class="t" id="tOut">0:00 / 1:18</span>
-  <span class="t" id="ver" title="versión del reel" style="min-width:0;opacity:.55">v17</span>
+  <span class="t" id="ver" title="versión del reel" style="min-width:0;opacity:.55">v18</span>
   <input id="scrub" type="range" min="0" max="78" step="0.02" value="0" aria-label="Posición">
 </div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -334,9 +334,10 @@ function productCam(){
   const V9 = FMT === "v", d = V9 ? 2.9 : 2.2, dir = V(-.75, .16, .64).normalize();
   return {p: PS_T.clone().add(dir.multiplyScalar(d)), q: PS_T.clone(), off: V9 ? [0, -.26] : [-.2, 0]};
 }
-function mapBackdrop(t){                 // vista nocturna fija desde la azotea (no sigue a la cámara del combo): fondo de ciudad para el cierre
-  const b = (-.2 - (t - PS)*.012), p = V(0, ROOF_Y + 22, 0), q = p.clone().add(V(Math.sin(b)*100, -13, Math.cos(b)*100));
-  return {p, q};
+let BACKDROP = null;
+function mapBackdrop(t){                 // cierre con mapa: la ciudad se queda quieta, con el mismo encuadre con que termina la revelación
+  if(!BACKDROP || BACKDROP.fmt !== FMT){ const k = camAt(PS - .05); BACKDROP = {p:k.p, q:k.q, fmt:FMT}; }
+  return BACKDROP;
 }
 function camAt(t){
   if(t >= PS) return productCam();
@@ -378,7 +379,7 @@ function spikeAt(tt){                     // señal del fotodiodo: un pico por c
 /* ================= ESCENA EN FUNCIÓN DE t ================= */
 let COMBO_FADE = 1;
 function updateScene(t){
-  COMBO_FADE = 1 - sm(seg(t, 72.4, 73.4));                 // al cerrar, el combo se desvanece y solo queda la onda
+  COMBO_FADE = 1; COMBO.visible = t < 73.7;                // el combo sigue sólido; el fondo del cierre lo cubre y luego se oculta
   const u = t - D;                                        // reloj de SMAA
   /* luz: contraluz y luego la principal; el combo sale de la oscuridad cuando lo toca la onda */
   const lightOn = sm(seg(t, 9.4, 13.2)), backOn = sm(seg(t, 8.0, 11.5));
@@ -397,7 +398,7 @@ function updateScene(t){
   const chHead = win(t, 13.6, 18.2, .6);
   const ex = sm(seg(t, 44.8, 46.8)) * (1 - eio(seg(t, 48.8, 49.7)));   // vista explosionada; se cierra con un «clic»
   const pmF = sm(seg(u, 22.8, 25.4)) * (1 - sm(seg(u, 27.4, 29.8)));
-  const fPM = win(u, 22.0, 27.6, 1.0), fGas = win(u, 27.2, 31.8, 1.0), fMic = win(u, 31.4, 34.6, .8), fPcb = win(u, 34.0, 36.6, .8), anyF = Math.max(fPM, fGas, fMic, fPcb);
+  const fPM = win(u, 22.0, 27.6, 1.0), fGas = win(u, 27.2, 31.8, 1.0), fMic = win(u, 31.4, 34.6, .8), fPcb = win(u, 34.0, 36.6, .8), anyF = Math.max(fPM, fGas, fMic, fPcb), DIM = win(u, 22.0, 36.6, 1.0);
   for(const k in NODE){
     const m = NODE[k].material; let o = 1;
     if(k === "smaa_top" || k === "smaa_bottom") o = 1 - .88*inside*(1 - .45*ex);
@@ -412,14 +413,16 @@ function updateScene(t){
     if(APPEAR[k] !== undefined){ ap = sm(seg(t, APPEAR[k], APPEAR[k] + .9)); o *= ap; }          // la pieza se materializa
     if(k.startsWith("smaa_in_") && k !== "smaa_in_switches_led"){
       const foc = k === "smaa_in_pm25" ? fPM : (k === "smaa_in_gases" ? fGas : (k === "smaa_in_tarjeta" ? fPcb : (k === "smaa_in_ruido" ? fMic : 0)));
-      o *= 1 - .55*anyF*(1 - foc);                         // las demás piezas se atenúan
+      o *= 1 - .55*DIM*(1 - foc);                          // las demás piezas se atenúan (de forma continua en todo el recorrido)
       const scan = APPEAR[k] !== undefined ? win(t, APPEAR[k], APPEAR[k] + 1.8, .4)*.8 : 0, e = Math.max(foc, scan);
       if(m.emissive) m.emissive.setRGB(.05*e, .12*e, .42*e);
     }
     const n = NODE[k], off = EXPLODE[k];
     if(n.userData.p0){ n.position.copy(n.userData.p0); n.position.y += .015*(1 - ap); if(off) n.position.add(V(off[0]*ex, off[1]*ex, off[2]*ex)); }
     o *= COMBO_FADE;
-    m.opacity = o; m.transparent = o < .999; m.depthWrite = o > .85; NODE[k].visible = o > .02;
+    const inner = k.startsWith("smaa_in_");
+    m.opacity = o; m.transparent = o < .999; m.depthWrite = inner ? true : o > .85; NODE[k].visible = o > .02;
+    NODE[k].renderOrder = inner ? 1 : 2;                   // interior primero, carcasas después: el orden no cambia al mover la cámara
   }
   const flick = t < 18.4 ? 0 : (t < 19.2 ? (hash(Math.floor(t*22)) > .4 ? 1 : .15) : 1), wake = ease(seg(t, 18.4, 19.4));
   if(NODE.smaa_in_switches_led) NODE.smaa_in_switches_led.material.emissiveIntensity = 3.5*flick*wake;
@@ -769,27 +772,27 @@ function waveLink(t, w, h){
   if(t < 62.6 || t > 74.4) return;
   const V9 = FMT === "v", L = endLogoGeom(w, h);
   const A = smaaFaceScreen(w, h), B = V9 ? [w*.5 - h*.26*.36, h*.58 + 4] : [w*.34 + h*.2 + 4, h*.45];
-  const grow = eio(seg(t, 62.6, 64.0)), m = eio(seg(t, 72.9, 74.0)), fadeIn = seg(t, 62.6, 62.9), dotsOut = 1 - seg(t, 74.0, 74.35);
+  const grow = eio(seg(t, 62.6, 64.6)), m = eio(seg(t, 72.9, 74.0)), fadeIn = ease(seg(t, 62.6, 63.6)), dotsOut = 1 - seg(t, 74.0, 74.35);
   const dx = B[0] - A[0], dy = B[1] - A[1], len = Math.hypot(dx, dy) || 1, ux = dx/len, uy = dy/len, nx = -uy, ny = ux;
-  const amp0 = (V9 ? .045 : .085)*h, lam0 = len*.42, lam1 = len*.07, N = clamp(Math.round(len/6), 50, 300);   // partículas separadas, como en la onda del inicio
+  const amp0 = (V9 ? .03 : .05)*h, lam0 = len*.42, lam1 = len*.07, N = clamp(Math.round(len/6), 50, 300);   // partículas separadas, como en la onda del inicio
   g.save(); g.globalCompositeOperation = "lighter";
   for(let i=0;i<N;i++){
     const d = i/(N - 1); if(d > grow + .002 && m < .01) continue;
     // forma de la onda del inicio: amplia y lenta al salir, más cerrada y apretada al llegar
     const amp = (amp0*Math.pow(1 - d, 1.6) + 4)*(1 - m)*sm(clamp(d/.14)), lam = lerp(lam0, lam1, Math.pow(d, .8));
-    const phs = (d*len)/lam*Math.PI*2 - t*5, off = Math.sin(phs)*amp;
+    const phs = (d*len)/lam*Math.PI*2 - t*2.6, off = Math.sin(phs)*amp;
     let x = A[0] + dx*d + nx*off, y = A[1] + dy*d + ny*off;
     // frente brillante al crecer y pulsos por mensaje
     let hot = Math.exp(-Math.pow((grow - d)*30, 2))*(grow < 1 ? 1 : 0);
-    for(const tm of LINK_MSG){ const a = seg(t, tm - 1.0, tm); if(a > 0 && a < 1) hot = Math.max(hot, Math.exp(-Math.pow((ease(a) - d)*26, 2))); }
-    let r = lerp(V9 ? 9 : 9, 3, Math.pow(d, .6))*(1 + 1.4*hot*(1 - m));
+    for(const tm of LINK_MSG){ const a = seg(t, tm - 1.4, tm); if(a > 0 && a < 1) hot = Math.max(hot, .7*Math.sin(Math.PI*a)*Math.exp(-Math.pow((ease(a) - d)*14, 2))); }
+    let r = lerp(V9 ? 6 : 5.5, 2.2, Math.pow(d, .6))*(1 + .7*hot*(1 - m));
     if(m > 0){ const [lx, ly] = logoCurve(L.sx, L.cy, L.S, d); x = lerp(x, lx, m); y = lerp(y, ly, m); r = lerp(r, L.S*.05, m); }
-    g.globalAlpha = fadeIn*dotsOut*(.75 + .25*hot);
+    g.globalAlpha = fadeIn*dotsOut*(.42 + .33*hot);
     g.drawImage(DOT, x - r, y - r, 2*r, 2*r);
   }
   // llegada de cada mensaje: anillo en el borde del teléfono
   if(m < .05) for(const tm of LINK_MSG){ const a = seg(t, tm, tm + .55); if(a <= 0 || a >= 1) continue;
-    g.globalAlpha = .85*(1 - a); g.strokeStyle = "rgb(0,242,254)"; g.lineWidth = 3; g.beginPath(); g.arc(B[0], B[1], 10 + a*70, 0, 7); g.stroke(); }
+    g.globalAlpha = .35*(1 - a); g.strokeStyle = "rgb(0,242,254)"; g.lineWidth = 2; g.beginPath(); g.arc(B[0], B[1], 8 + a*40, 0, 7); g.stroke(); }
   g.restore();
 }
 function dataToPhone(t, w, h, px, py){    // cierre: un hilo de datos sale de SMAA hacia el teléfono antes de cada mensaje
@@ -982,10 +985,11 @@ function render(t){
   if(c.off){ const w = W(), h = H(); cam.setViewOffset(w, h, c.off[0]*w, c.off[1]*h, w, h); } else if(cam.view && cam.view.enabled) cam.clearViewOffset();
   cam.updateMatrixWorld();
   const prod = t >= PS; tripod.visible = !prod; COMBO.rotation.y = prod ? -.35 + (t - PS)*.045 : 0;
-  if(USE_MAP && t >= PS){ const k = mapBackdrop(t); syncMap(k.p, k.q); mapParked = false; }
-  else if(USE_MAP){ if(t >= MAP_T0 && t < PS){ syncMap(); mapParked = false; } else if(!mapParked && mapOK){ const k = camAt(MAP_T0); syncMap(k.p, k.q); mapParked = true; } }
+  if(USE_MAP && t >= PS){ if(!mapParked){ const k = mapBackdrop(t); syncMap(k.p, k.q); mapParked = true; } }
+  else if(USE_MAP){ if(mapParked === true && t >= MAP_T0) mapParked = false;
+    if(t >= MAP_T0 && t < PS){ syncMap(); mapParked = false; } else if(!mapParked && mapOK){ const k = camAt(MAP_T0); syncMap(k.p, k.q); mapParked = true; } }
   $("map").style.visibility = USE_MAP && t >= MAP_T0 ? "visible" : "hidden";
-  if(USE_MAP) $("map").style.filter = t >= PS ? "blur(2px) brightness(.8) saturate(1.1)" : "none";   // fondo desenfocado: el combo y el chat al frente
+  if(USE_MAP) $("map").style.filter = t >= PS ? "brightness(.85)" : "none";   // un poco más oscura para que el combo y el chat queden al frente
   updateScene(t);
   renderer.render(scene, cam);
   drawHUD(t);
