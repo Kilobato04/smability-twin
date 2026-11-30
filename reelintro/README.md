@@ -73,3 +73,4 @@ y lecturas → los datos suben a AIreGPT → cierre.
   la onda del combo se apaga, entra la estática y la senoide se fija y forma la «S» del logo (72.6–74.5 s); con `?map=1` la ciudad
   del cierre hace un paneo lento a la izquierda (~6°).
 - v21 (30 nov): la versión Mapbox es la de por defecto; `?map=0` para el limbo.
+- v22 (30 nov): al terminar avisa a la página que lo contiene (la presentación pasa sola a la portada).

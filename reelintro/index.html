@@ -55,7 +55,7 @@ body.render #ctl,body.render #play,body.render #load{display:none!important}
   <button id="bVoz" type="button" aria-label="Voz en off" aria-pressed="true">VOZ</button>
   <button id="bFs" type="button" aria-label="Pantalla completa">⛶</button>
   <span class="t" id="tOut">0:00 / 1:18</span>
-  <span class="t" id="ver" title="versión del reel" style="min-width:0;opacity:.55">v21</span>
+  <span class="t" id="ver" title="versión del reel" style="min-width:0;opacity:.55">v22</span>
   <input id="scrub" type="range" min="0" max="78" step="0.02" value="0" aria-label="Posición">
 </div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -1076,7 +1076,7 @@ function loop(now){
   if(playing){ const m = MUSIC[curKey()];
     if(!muted && m && !m.paused && !m.seeking && m.readyState >= 3 && Math.abs(m.currentTime - cur) < 1) cur = m.currentTime;   // la música manda
     else cur += Math.min(.1, (now - last)/1000);
-    if(cur >= CONFIG.duration){ cur = CONFIG.duration; setPlaying(false); } }
+    if(cur >= CONFIG.duration){ cur = CONFIG.duration; setPlaying(false); try{ if(parent !== window) parent.postMessage({type:'smability-reel-end', reel:'intro'}, location.origin); }catch(_){} } }
   last = now; syncAudio(); render(cur);
   $("scrub").value = cur; $("tOut").textContent = `${fmtT(cur)} / ${fmtT(CONFIG.duration)}`;
   if(!RENDER_MODE) requestAnimationFrame(loop);
