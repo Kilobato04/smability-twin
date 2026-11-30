@@ -446,7 +446,7 @@ body.media .bar:hover{opacity:1}
         <button class="dev rv" style="--i:3;--c:var(--c-aire)" data-go="s-smaa"><div class="ph"><img src="img/smaa.png" alt="SMAA con su panel solar sobre el tubo"></div><div><span>Aire</span><b>SMAA</b><p>PM2.5, PM10, gases y ruido. Incluye SMAA micro para islas de calor.</p></div></button>
         <button class="dev rv" style="--i:4;--c:var(--c-clima)" data-go="s-chaak"><div class="ph"><img src="img/chaak.png" alt="CHAAK: sensor meteorológico en lo alto del tubo"></div><div><span>Clima y lluvia</span><b>CHAAK</b><p>Viento, lluvia por radar, radiación, temperatura, humedad y presión.</p></div></button>
         <button class="dev rv" style="--i:5;--c:var(--c-agua)" data-go="s-smawa"><div class="ph"><img src="img/smawa.png" alt="SMAWA con su sonda de nivel"></div><div><span>Agua</span><b>SMAWA</b><p>Nivel de cisternas, litros y días de autonomía, al centímetro.</p></div></button>
-        <button class="dev rv" style="--i:6;--c:var(--c-tierra)" data-go="s-agro"><div class="ph ph--soon"><img class="wm" src="img/chaak_carcasa.png" alt=""><div class="soonph">SMAAgro<br>2027</div></div><div><span>Tierra</span><b>SMAAgro</b><p>Humedad, salinidad, temperatura y CO₂ del suelo. <span class="tag tag--soon" style="display:inline-block;margin-top:4px">Próximamente</span></p></div></button>
+        <button class="dev rv" style="--i:6;--c:var(--c-tierra)" data-go="s-agro"><div class="ph ph--soon"><img class="wm" src="img/chaak_carcasa.png" alt=""></div><div><span>Tierra</span><b>SMAAgro</b><p>Humedad, salinidad, temperatura y CO₂ del suelo. <span class="tag tag--soon" style="display:inline-block;margin-top:4px">Próximamente</span></p></div></button>
       </div>
     </div>
   </section>
@@ -656,7 +656,7 @@ body.media .bar:hover{opacity:1}
       <div class="legend rv" style="--i:5">
         <span><i style="--c:var(--c-aire)"></i>SMAA</span><span><i class="sq" style="--c:var(--c-clima)"></i>CHAAK</span><span><i style="--c:var(--c-agua)"></i>SMAWA</span>
       </div>
-      <p class="lead rv" style="--i:6;margin-top:10px;font-size:.76rem;color:var(--text-3)">Ubicaciones aproximadas · datos ilustrativos.</p>
+      <p class="lead rv" style="--i:6;margin-top:10px;font-size:.76rem;color:var(--text-3)">Ubicaciones en campus · datos ilustrativos.</p>
       <div class="map-tools rv" style="--i:7"><span>Arrastra para moverte · rueda para acercar · clic en un nodo</span><button type="button" class="btn-ghost" data-recenter>Recentrar</button></div>
     </div>
     <div class="schem" data-schem="ibero"><small>Campus Santa Fe · esquema</small></div>
@@ -807,7 +807,7 @@ const CONFIG = {
   mapboxToken: 'pk.eyJ1Ijoia2lsb2JhdG8iLCJhIjoiY21jd2g2b3RzMDJiNDJxcTA0cTFhZmE4OCJ9.u5zPxYCxqEaF2jnj32l4ng',
   views: {
     overview: {center:[-99.165, 19.40], zoom:11.2, pitch:48, bearing:-18},
-    ibero:    {center:[-99.2640, 19.3709], zoom:16.25, pitch:60, bearing:-24},   // centrado en SMAWA-IB02, a la derecha del panel
+    ibero:    {center:[-99.26392, 19.36940], zoom:16.05, pitch:58, bearing:-24},   // centro de la red, a la derecha del panel
     gt:       {center:[-90.5001, 14.6300], zoom:11.45, pitch:45, bearing:12},    // centrado en GT-EPIC-02, a la derecha del panel
     porque:   {center:[-99.150, 19.405], zoom:11.6, pitch:52, bearing:-8}
   }
@@ -817,11 +817,11 @@ const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /* ---------- nodos (ubicaciones aproximadas / preliminares) ---------- */
 const NODES = {
-  ibero: [
-    {t:'SMAA', c:'var(--c-aire)', ll:[-99.2653, 19.3699]}, {t:'SMAA', c:'var(--c-aire)', ll:[-99.2627, 19.3698]}, {t:'SMAA', c:'var(--c-aire)', ll:[-99.2641, 19.3686]},
-    {t:'CHAAK', c:'var(--c-clima)', ll:[-99.2639, 19.3704], sq:true},
-    {t:'SMAWA', c:'var(--c-agua)', ll:[-99.2652, 19.3713]}, {t:'SMAWA', c:'var(--c-agua)', ll:[-99.2640, 19.3717]}, {t:'SMAWA', c:'var(--c-agua)', ll:[-99.2628, 19.3711]},
-    {t:'SMAWA', c:'var(--c-agua)', ll:[-99.2648, 19.3675]}, {t:'SMAWA', c:'var(--c-agua)', ll:[-99.2633, 19.3677]}
+  ibero: [   // ubicaciones de campo (30 nov)
+    {t:'SMAA', c:'var(--c-aire)', ll:[-99.264114, 19.371979]}, {t:'SMAA', c:'var(--c-aire)', ll:[-99.262323, 19.371603]}, {t:'SMAA', c:'var(--c-aire)', ll:[-99.265361, 19.367810]},
+    {t:'CHAAK', c:'var(--c-clima)', ll:[-99.263758, 19.369946], sq:true},
+    {t:'SMAWA', c:'var(--c-agua)', ll:[-99.265219, 19.370502]}, {t:'SMAWA', c:'var(--c-agua)', ll:[-99.265519, 19.370802]}, {t:'SMAWA', c:'var(--c-agua)', ll:[-99.264859, 19.370602]},
+    {t:'SMAWA', c:'var(--c-agua)', ll:[-99.264889, 19.367015]}, {t:'SMAWA', c:'var(--c-agua)', ll:[-99.264549, 19.366815]}
   ],
   gt: (()=>{ let s = 20271; const r = () => (s = (s*1664525 + 1013904223) >>> 0)/4294967296, out = [];
     const C = [-90.522, 14.618];
@@ -835,12 +835,12 @@ const NODES = {
 (function(){
   let s = 7331; const r = (a, b, d=0) => { s = (s*1664525 + 1013904223) >>> 0; return +(a + (b - a)*s/4294967296).toFixed(d); };
   const ias = v => v <= 50 ? ['Buena','#22c55e'] : v <= 100 ? ['Regular','#eab308'] : ['Mala','#f97316'];
-  const sitesI = {SMAA:['Explanada central','Biblioteca','Estacionamiento sur'], SMAWA:['Cisterna norte A','Cisterna norte B','Cisterna norte C','Cisterna sur A','Cisterna sur B']};
+  const sitesI = {SMAA:['Zona norte','Zona noreste','Zona suroeste'], SMAWA:['Cisterna norte A','Cisterna norte B','Cisterna norte C','Cisterna sur A','Cisterna sur B']};
   const cnt = {};
   NODES.ibero.forEach(n => { const i = cnt[n.t] = (cnt[n.t] || 0) + 1, id = `${n.t}-IB${String(i).padStart(2,'0')}`;
     if(n.t === 'SMAA'){ const v = r(28, 72); const [lv, col] = ias(v);
       n.pop = {k:'SMAA · aire', id, sub:sitesI.SMAA[i-1], rows:[['IAS', `<span style="color:${col}">${v} pts · ${lv}</span>`],['PM2.5', r(9, 28, 1) + ' µg/m³'],['PM10', r(18, 46, 1) + ' µg/m³'],['O₃', r(18, 44) + ' ppb'],['Ruido', r(52, 66) + ' dB(A)'],['Temp · Hum', r(16, 21, 1) + ' °C · ' + r(38, 58) + ' %']]}; }
-    else if(n.t === 'CHAAK') n.pop = {k:'CHAAK · clima', id, sub:'Azotea, edificio central', rows:[['Lluvia', '0.0 mm/h'],['Acumulado 24 h', r(0, 3, 1) + ' mm'],['Viento', r(4, 14) + ' km/h · NE'],['Presión', r(778, 784) + ' hPa'],['Radiación', r(380, 720) + ' W/m²'],['Temp · Hum', r(16, 21, 1) + ' °C · ' + r(38, 58) + ' %']]};
+    else if(n.t === 'CHAAK') n.pop = {k:'CHAAK · clima', id, sub:'Zona centro', rows:[['Lluvia', '0.0 mm/h'],['Acumulado 24 h', r(0, 3, 1) + ' mm'],['Viento', r(4, 14) + ' km/h · NE'],['Presión', r(778, 784) + ' hPa'],['Radiación', r(380, 720) + ' W/m²'],['Temp · Hum', r(16, 21, 1) + ' °C · ' + r(38, 58) + ' %']]};
     else { const pc = r(38, 92), cap = [120, 90, 80, 150, 100][i-1];
       n.pop = {k:'SMAWA · agua', id, sub:sitesI.SMAWA[i-1], rows:[['Nivel', `<span style="color:${pc < 45 ? '#f97316' : '#22d3ee'}">${pc} %</span>`],['Volumen', Math.round(cap*pc*10).toLocaleString('es-MX') + ' L'],['Consumo hoy', r(3, 14, 1) + ' m³'],['Autonomía', r(1.5, 6, 1) + ' días'],['Último reporte', 'hace ' + r(1, 5) + ' min']]}; }
   });
