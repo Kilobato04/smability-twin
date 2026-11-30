@@ -14,7 +14,7 @@ y lecturas → los datos suben a AIreGPT → cierre.
 - Teclas: espacio (pausa), L (idioma), M (música), T (pista), V (voz), F (pantalla completa), ← → (±2 s). Los controles se esconden solos mientras corre el reel.
 - Subtítulos: botón ES/EN en la página; para video, `subtitulos_es.srt` y `subtitulos_en.srt`.
 - Datos simulados, sin ciudad ni hora en el texto.
-- Música: dos pistas editadas a 78 s sobre el ritmo y con el mismo volumen (−16 LUFS); botón NEON/SYNTH (o tecla T) para cambiar,
+- Música: dos pistas editadas a 78 s sobre el ritmo y con el mismo volumen (−16 LUFS); botón NEON/SYNTH (o tecla T) para cambiar (por defecto SYNTH),
   `?track=neon|synth` para elegirla desde el enlace, botón ♪ (o M) para silenciar, `?mute=1` para apagarla.
   - `audio/neon-drive.mp3` — «Neon Drive», Artur Aravidi (Pixabay). 100 BPM: intro suave, entra el ritmo con la onda (≈8 s),
     pausa ambiental dentro de SMAA (≈26–47 s), vuelve al cerrar la vista explosionada (≈48.6 s), final natural con el logo.
@@ -69,3 +69,6 @@ y lecturas → los datos suben a AIreGPT → cierre.
   hasta el cierre.
 - v19 (29 nov): «…y SMAA despierta… …para respirar el aire.» cambia a «…y SMAA, a su lado, respira el aire… …minuto a minuto.»
   (voz y subtítulos); sin anillos de «encendido» en CHAAK y SMAA (siempre están en línea): CHAAK late suave y SMAA «inhala».
+- v20 (29 nov): música por defecto Synthwave (`?track=neon` para Neon Drive); el cierre vuelve a la sintonía de TV de los 90:
+  la onda del combo se apaga, entra la estática y la senoide se fija y forma la «S» del logo (72.6–74.5 s); con `?map=1` la ciudad
+  del cierre hace un paneo lento a la izquierda (~6°).
