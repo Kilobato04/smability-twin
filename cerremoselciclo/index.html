@@ -79,6 +79,13 @@ h3{font-size:.74rem;font-family:var(--mono);font-weight:600;letter-spacing:.14em
 .cover-sub{margin-top:18px;font-size:clamp(1.05rem,1.6vw,1.38rem);color:var(--text-2);font-weight:500;text-wrap:balance}
 .cover-meta{margin-top:28px;padding-top:22px;border-top:1px solid var(--line);display:flex;justify-content:center;flex-wrap:wrap;gap:8px 32px;font-size:.95rem;color:var(--text-2)}
 .cover-meta strong{color:var(--text);font-weight:600}
+.people{margin-top:26px;padding-top:24px;border-top:1px solid var(--line);display:flex;justify-content:center;flex-wrap:wrap;gap:18px clamp(28px,5vw,64px)}
+.person{margin:0;display:flex;align-items:center;gap:16px;text-align:left}
+.person .ph{position:relative;flex:none;width:clamp(72px,10vh,104px);aspect-ratio:1;border-radius:50%;overflow:hidden;background:#1e293b;border:2px solid rgba(255,255,255,.22);box-shadow:0 0 0 6px rgba(34,211,238,.06)}
+.person .ph::before{content:attr(data-ini);position:absolute;inset:0;display:grid;place-items:center;font:700 1.5rem Inter,sans-serif;color:var(--text-3)}
+.person .ph img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 45%;filter:grayscale(1) contrast(1.08) brightness(1.02)}
+.person figcaption{display:flex;flex-direction:column;gap:3px;font-size:.92rem;color:var(--text-2)}
+.person figcaption strong{color:var(--text);font-weight:600;font-size:1.02rem}
 .hint{margin-top:18px;font-family:var(--mono);font-size:.66rem;letter-spacing:.12em;text-transform:uppercase;color:var(--text-3)}
 .hint kbd{font-family:inherit;padding:2px 7px;border:1px solid var(--line);border-radius:5px;color:var(--text-2)}
 .parts{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px;margin:30px auto 0;text-align:left}
@@ -170,6 +177,10 @@ h3{font-size:.74rem;font-family:var(--mono);font-weight:600;letter-spacing:.14em
 .win-fb img{max-width:100%;max-height:100%;object-fit:contain;position:absolute;inset:0;margin:auto}
 .win-fb p{position:relative;font-size:.9rem;color:var(--text-2);max-width:42ch;line-height:1.5}
 .win.fallback .win-fb{display:grid}
+a.win--shot{display:flex;text-decoration:none;color:inherit;cursor:pointer}
+.win--shot .win-body{background:#0b1220}
+.win--shot .shot{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 40%;transition:transform 6s var(--ease)}
+.win--shot:hover .shot{transform:scale(1.03)}
 .win-load{position:absolute;inset:0;display:grid;place-items:center;font-family:var(--mono);font-size:.72rem;letter-spacing:.14em;color:var(--text-3);text-transform:uppercase;pointer-events:none}
 
 /* reels */
@@ -219,6 +230,20 @@ h3{font-size:.74rem;font-family:var(--mono);font-weight:600;letter-spacing:.14em
 /* mapas de proyectos */
 .mk{width:18px;height:18px;border-radius:50%;background:var(--c);border:2px solid #fff;box-shadow:0 0 0 6px color-mix(in srgb,var(--c) 28%,transparent),0 0 22px var(--c);position:relative}
 .mk.sq{border-radius:4px}
+#map .mk{cursor:pointer}
+.map-tools{margin-top:14px;display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:.74rem;color:var(--text-3)}
+body.no-map .map-tools{display:none}
+.mapboxgl-popup{z-index:5;max-width:280px!important}
+.mapboxgl-popup-content{background:rgba(9,16,30,.96);color:var(--text);border:1px solid rgba(255,255,255,.14);border-radius:12px;padding:14px 16px 12px;box-shadow:0 18px 40px rgba(0,0,0,.5);font:400 13px/1.45 Inter,sans-serif;min-width:220px}
+.mapboxgl-popup-tip{display:none}
+.mapboxgl-popup-close-button{color:var(--text-3);font-size:18px;right:6px;top:4px}
+.pp-k{font-family:var(--mono);font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--pc,var(--accent));display:flex;justify-content:space-between;gap:10px}
+.pp-k em{font-style:normal;color:var(--text-3)}
+.pp-t{font-weight:700;font-size:15px;margin:4px 0 2px}
+.pp-s{color:var(--text-3);font-size:12px;margin-bottom:8px}
+.pp-r{display:flex;justify-content:space-between;gap:16px;border-top:1px solid rgba(255,255,255,.07);padding:4px 0}
+.pp-r span{color:var(--text-2)}.pp-r b{font-weight:600;font-variant-numeric:tabular-nums}
+.pp-n{margin-top:6px;font-size:10.5px;color:var(--text-3)}
 .mk.plan{background:transparent;border:2px dashed var(--c);box-shadow:0 0 14px color-mix(in srgb,var(--c) 40%,transparent)}
 .mk.pulse::after{content:"";position:absolute;inset:-8px;border-radius:50%;border:2px solid var(--c);animation:pl 2.4s infinite}
 @keyframes pl{0%{transform:scale(.6);opacity:.9}100%{transform:scale(2.2);opacity:0}}
@@ -250,6 +275,10 @@ body.no-map .nomap{display:flex}
 .logos{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:clamp(30px,5vw,80px);margin-top:42px}
 .logos img,.logos svg{height:clamp(46px,7vh,76px);width:auto;opacity:.95}
 .logos img.wide{height:clamp(40px,6vh,64px)}
+.logos--main{margin-top:30px}.logos--main .logo-w{height:clamp(54px,8.5vh,90px)}
+.logos-cap{margin:30px 0 0;font-family:var(--mono);font-size:.68rem;letter-spacing:.16em;text-transform:uppercase;color:var(--text-3)}
+.logos--net{margin-top:16px;gap:clamp(22px,3.4vw,54px)}
+.logos--net img{height:clamp(50px,8vh,84px)}.logos--net img.wide{height:clamp(34px,5vh,54px)}
 
 /* barra */
 .bar{position:fixed;left:var(--gutter);right:var(--gutter);bottom:var(--bar-bottom);z-index:30;display:flex;justify-content:space-between;align-items:center;gap:12px;pointer-events:none;transition:opacity .4s}
@@ -324,9 +353,9 @@ body.media .bar:hover{opacity:1}
         <button type="button" class="part rv" style="--i:7" data-go="s-ibero"><span class="part-num">04</span><span class="part-title">Proyectos clave</span></button>
         <button type="button" class="part rv" style="--i:8" data-go="s-agro"><span class="part-num">05</span><span class="part-title">Lo que viene</span></button>
       </div>
-      <div class="cover-meta rv" style="--i:9">
-        <span><strong>Horacio Jiménez</strong> · Cofundador y CEO</span>
-        <span><strong>Octavio Jiménez</strong> · Cofundador · Operaciones y Crecimiento</span>
+      <div class="people rv" style="--i:9">
+        <figure class="person"><span class="ph" data-ini="HJ"><img src="img/horacio.jpg" alt="Horacio Jiménez" onerror="this.remove()"></span><figcaption><strong>Horacio Jiménez</strong><span>Cofundador y CEO</span></figcaption></figure>
+        <figure class="person"><span class="ph" data-ini="OJ"><img src="img/octavio.jpg" alt="Octavio Jiménez" onerror="this.remove()"></span><figcaption><strong>Octavio Jiménez</strong><span>Cofundador · Operaciones y Crecimiento</span></figcaption></figure>
       </div>
       <p class="hint rv" style="--i:10"><kbd>←</kbd> <kbd>→</kbd> navegar · <kbd>M</kbd> índice · <kbd>F</kbd> pantalla completa · <kbd>R</kbd> respaldo de ventanas en vivo</p>
     </div>
@@ -481,12 +510,12 @@ body.media .bar:hover{opacity:1}
           <div style="--c:var(--c-clima)"><b>Lluvia</b><span>Celdas de lluvia que avanzan con el viento y su intensidad</span></div>
         </div>
         <p class="lead rv" style="--i:4;margin-top:12px;font-size:.84rem">Los mismos modelos alimentan las alertas de AIreGPT y están abiertos por API.</p>
+        <a class="btn-ghost rv" style="--i:5;margin-top:16px;display:inline-flex" href="https://map.airegpt.ai/" target="_blank" rel="noopener">Abrir map.airegpt.ai ↗</a>
       </div></div>
-      <div class="win rv" style="--i:2" data-src="https://map.airegpt.ai/" data-name="mapa">
-        <div class="win-head"><span class="dots"><i></i><i></i><i></i></span><code>map.airegpt.ai · en vivo</code><span class="acts"><a class="btn-ghost" href="https://map.airegpt.ai/" target="_blank" rel="noopener">Abrir ↗</a></span></div>
-        <div class="win-body"><span class="win-load">Cargando mapa en vivo…</span><iframe title="Modelos de aire y lluvia en CDMX" loading="lazy" allow="geolocation; fullscreen"></iframe>
-          <div class="win-fb"><img alt="" data-fb="img/fb_mapa.jpg"><p>Sin conexión al mapa en vivo. Ábrelo en una pestaña con el botón de arriba.</p></div></div>
-      </div>
+      <a class="win win--shot rv" style="--i:2" href="https://map.airegpt.ai/" target="_blank" rel="noopener" title="Abrir el mapa en vivo">
+        <div class="win-head"><span class="dots"><i></i><i></i><i></i></span><code>map.airegpt.ai · captura 30/11/26</code><span class="acts"><span class="btn-ghost">Abrir en vivo ↗</span></span></div>
+        <div class="win-body"><img class="shot" src="img/fb_mapa.jpg" alt="Mapa de calidad del aire de la CDMX en map.airegpt.ai"></div>
+      </a>
     </div>
   </section>
 
@@ -552,7 +581,8 @@ body.media .bar:hover{opacity:1}
       <div class="legend rv" style="--i:5">
         <span><i style="--c:var(--c-aire)"></i>SMAA</span><span><i class="sq" style="--c:var(--c-clima)"></i>CHAAK</span><span><i style="--c:var(--c-agua)"></i>SMAWA</span>
       </div>
-      <p class="lead rv" style="--i:6;margin-top:10px;font-size:.76rem;color:var(--text-3)">Ubicaciones aproximadas.</p>
+      <p class="lead rv" style="--i:6;margin-top:10px;font-size:.76rem;color:var(--text-3)">Ubicaciones aproximadas · datos ilustrativos.</p>
+      <div class="map-tools rv" style="--i:7"><span>Arrastra para moverte · rueda para acercar · clic en un nodo</span><button type="button" class="btn-ghost" data-recenter>Recentrar</button></div>
     </div>
     <div class="schem" data-schem="ibero"><small>Campus Santa Fe · esquema</small></div>
   </section>
@@ -588,6 +618,7 @@ body.media .bar:hover{opacity:1}
         <div class="card metric rv" style="--i:4"><span class="metric-value">3</span><span class="metric-label">Ya operando</span><p class="lead">La base sobre la que crece la red</p></div>
       </div>
       <div class="legend rv" style="--i:5"><span><i style="--c:var(--c-vida)"></i>En operación</span><span><i class="plan" style="--c:var(--accent)"></i>EPIC · ubicación preliminar</span><span><i class="sq" style="--c:#fff"></i>U. Rafael Landívar</span></div>
+      <div class="map-tools rv" style="--i:6"><span>Arrastra para moverte · rueda para acercar · clic en un nodo</span><button type="button" class="btn-ghost" data-recenter>Recentrar</button></div>
     </div>
     <div class="schem" data-schem="gt"><small>Ciudad de Guatemala · esquema</small></div>
   </section>
@@ -665,13 +696,17 @@ body.media .bar:hover{opacity:1}
     <div class="panel panel--cover" style="width:min(1180px,100%)">
       <span class="kicker rv" style="--i:0">Smability · 3 de diciembre de 2026</span>
       <h1 class="rv" style="--i:1">Cerremos <span class="grad">el ciclo</span></h1>
-      <div class="logos rv" style="--i:2">
-        <span class="logo-w" role="img" aria-label="Smability"></span>
+      <div class="logos logos--main rv" style="--i:2"><span class="logo-w" role="img" aria-label="Smability"></span></div>
+      <p class="logos-cap rv" style="--i:3">Socios y red universitaria</p>
+      <div class="logos logos--net rv" style="--i:4">
         <img class="wide" src="img/logo_epic.png" alt="EPIC · Energy Policy Institute, University of Chicago">
-        <img src="img/logo_ibero.png" alt="Universidad Iberoamericana Ciudad de México" style="height:clamp(64px,10vh,104px)">
+        <img src="img/logo_ibero.png" alt="Universidad Iberoamericana Ciudad de México">
         <img class="wide" src="img/logo_landivar.png" alt="Universidad Rafael Landívar">
+        <img src="img/logo_iteso.png" alt="ITESO">
+        <img src="img/logo_uam.png" alt="UAM Azcapotzalco">
+        <img src="img/logo_anahuac.png" alt="Universidad Anáhuac Cancún">
       </div>
-      <div class="cover-meta rv" style="--i:3">
+      <div class="cover-meta rv" style="--i:5">
         <span><strong>Horacio Jiménez</strong> · horaciojimenez@smability.io · +52 618 138 6121</span>
         <span><strong>Octavio Jiménez</strong> · octaviojimenez@smability.io · +52 55 1959 1531</span>
       </div>
@@ -720,13 +755,38 @@ const NODES = {
     return out; })()
 };
 
+/* datos ilustrativos para las ventanas de cada nodo */
+(function(){
+  let s = 7331; const r = (a, b, d=0) => { s = (s*1664525 + 1013904223) >>> 0; return +(a + (b - a)*s/4294967296).toFixed(d); };
+  const ias = v => v <= 50 ? ['Buena','#22c55e'] : v <= 100 ? ['Regular','#eab308'] : ['Mala','#f97316'];
+  const sitesI = {SMAA:['Explanada central','Biblioteca','Estacionamiento sur'], SMAWA:['Cisterna norte A','Cisterna norte B','Cisterna norte C','Cisterna sur A','Cisterna sur B']};
+  const cnt = {};
+  NODES.ibero.forEach(n => { const i = cnt[n.t] = (cnt[n.t] || 0) + 1, id = `${n.t}-IB${String(i).padStart(2,'0')}`;
+    if(n.t === 'SMAA'){ const v = r(28, 72); const [lv, col] = ias(v);
+      n.pop = {k:'SMAA · aire', id, sub:sitesI.SMAA[i-1], rows:[['IAS', `<span style="color:${col}">${v} pts · ${lv}</span>`],['PM2.5', r(9, 28, 1) + ' µg/m³'],['PM10', r(18, 46, 1) + ' µg/m³'],['O₃', r(18, 44) + ' ppb'],['Ruido', r(52, 66) + ' dB(A)'],['Temp · Hum', r(16, 21, 1) + ' °C · ' + r(38, 58) + ' %']]}; }
+    else if(n.t === 'CHAAK') n.pop = {k:'CHAAK · clima', id, sub:'Azotea, edificio central', rows:[['Lluvia', '0.0 mm/h'],['Acumulado 24 h', r(0, 3, 1) + ' mm'],['Viento', r(4, 14) + ' km/h · NE'],['Presión', r(778, 784) + ' hPa'],['Radiación', r(380, 720) + ' W/m²'],['Temp · Hum', r(16, 21, 1) + ' °C · ' + r(38, 58) + ' %']]};
+    else { const pc = r(38, 92), cap = [120, 90, 80, 150, 100][i-1];
+      n.pop = {k:'SMAWA · agua', id, sub:sitesI.SMAWA[i-1], rows:[['Nivel', `<span style="color:${pc < 45 ? '#f97316' : '#22d3ee'}">${pc} %</span>`],['Volumen', Math.round(cap*pc*10).toLocaleString('es-MX') + ' L'],['Consumo hoy', r(3, 14, 1) + ' m³'],['Autonomía', r(1.5, 6, 1) + ' días'],['Último reporte', 'hace ' + r(1, 5) + ' min']]}; }
+  });
+  let g = 0, o = 0; const zonas = ['Zona 1','Zona 4','Zona 9','Zona 10','Zona 11','Zona 12','Zona 13','Zona 15','Zona 16','Zona 18','Mixco','Villa Nueva','Zona 7','Zona 5','Zona 14'];
+  NODES.gt.forEach(n => {
+    if(n.plan){ g++; n.pop = {k:'EPIC · preliminar', id:`GT-EPIC-${String(g).padStart(2,'0')}`, sub:'Ciudad de Guatemala · ' + zonas[g-1], rows:[['Estado','En planeación'],['Equipo','SMAA'],['Arranque','2027']], note:'Ubicación por confirmar en campo.'}; }
+    else if(n.pulse){ o++; const v = r(34, 88); const [lv, col] = ias(v);
+      n.pop = {k:'SMAA · en operación', id:`GT-SMAA-${String(o).padStart(2,'0')}`, sub:'Ciudad de Guatemala', rows:[['IAS', `<span style="color:${col}">${v} pts · ${lv}</span>`],['PM2.5', r(12, 34, 1) + ' µg/m³'],['PM10', r(24, 58, 1) + ' µg/m³'],['O₃', r(16, 40) + ' ppb'],['Temp · Hum', r(18, 24, 1) + ' °C · ' + r(45, 70) + ' %']]}; }
+    else n.pop = {k:'Socio estratégico', id:'Universidad Rafael Landívar', sub:'Campus central · Ciudad de Guatemala', rows:[['Rol','Socio académico en Guatemala'],['Red','15 nodos EPIC + 3 en operación']]};
+  });
+})();
+function popHTML(n){ const p = n.pop; if(!p) return '';
+  const live = !/preliminar|Socio/.test(p.k);
+  return `<div class="pp" style="--pc:${n.c}"><div class="pp-k">${p.k}${live ? '<em>● 12:20 hrs</em>' : ''}</div><div class="pp-t">${p.id}</div><div class="pp-s">${p.sub}</div>${p.rows.map(([a, b]) => `<div class="pp-r"><span>${a}</span><b>${b}</b></div>`).join('')}<div class="pp-n">${p.note || 'Datos ilustrativos'}</div></div>`; }
+
 /* esquema de respaldo (si Mapbox no carga): los mismos nodos sobre una retícula */
 $$('[data-schem]').forEach(box => { const L = NODES[box.dataset.schem], xs = L.map(n => n.ll[0]), ys = L.map(n => n.ll[1]);
   const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
   L.forEach(n => { const el = document.createElement('div'); el.className = 'mk' + (n.sq ? ' sq' : '') + (n.plan ? ' plan' : '') + (n.pulse ? ' pulse' : ''); el.style.setProperty('--c', n.c);
     el.style.left = (12 + 76*(n.ll[0] - x0)/(x1 - x0 || 1)) + '%'; el.style.top = (12 + 76*(1 - (n.ll[1] - y0)/(y1 - y0 || 1))) + '%';
     if(n.t && box.dataset.schem === 'gt'){ const l = document.createElement('span'); l.className = 'mk-l'; l.textContent = n.t; el.appendChild(l); }
-    box.appendChild(el); }); });
+    if(n.pop) el.title = `${n.pop.id} · ${n.pop.sub}`; box.appendChild(el); }); });
 
 /* ---------- mapa ---------- */
 let map = null, mapReady = false, markers = {};
@@ -739,13 +799,15 @@ function initMap(){
     if(!window.mapboxgl || (mapboxgl.supported && !mapboxgl.supported())) throw 0;
     mapboxgl.accessToken = CONFIG.mapboxToken;
     map = new mapboxgl.Map({container:'map', style:'mapbox://styles/mapbox/standard', config:{basemap:{lightPreset:'night', showPointOfInterestLabels:false, showTransitLabels:false}},
-      ...CONFIG.views.overview, interactive:false, attributionControl:true, antialias:false, fadeDuration:0, maxPitch:85});
+      ...CONFIG.views.overview, interactive:true, attributionControl:true, antialias:false, fadeDuration:0, maxPitch:85});
+    map.keyboard.disable(); map.touchPitch.disable(); setInteractive(false);
     map.on('error', e => console.warn('Mapbox:', e && e.error && e.error.message));
     map.on('style.load', () => {
       mapReady = true;
       for(const k of ['ibero','gt']){ markers[k] = NODES[k].map(n => { const el = document.createElement('div'); el.className = 'mk' + (n.sq ? ' sq' : '') + (n.plan ? ' plan' : '') + (n.pulse ? ' pulse' : ''); el.style.setProperty('--c', n.c);
         if(n.t && k === 'gt') { const l = document.createElement('span'); l.className = 'mk-l'; l.textContent = n.t; el.appendChild(l); }
-        return new mapboxgl.Marker({element:el}).setLngLat(n.ll); }); }
+        const pop = new mapboxgl.Popup({offset:16, closeButton:true, closeOnClick:true, maxWidth:'280px'}).setHTML(popHTML(n));
+        return new mapboxgl.Marker({element:el}).setLngLat(n.ll).setPopup(pop); }); }
       setView(slides[current] && slides[current].dataset.view, true);
       // precarga de las vistas de proyectos
       setTimeout(() => { if(currentView === 'overview'){ /* mosaicos en caché del navegador al pasar por ellas */ } }, 0);
@@ -754,7 +816,11 @@ function initMap(){
   }catch(_){ document.body.classList.add('no-map'); }
 }
 let currentView = null;
+const MAP_PLAY = ['ibero','gt'];
+function setInteractive(on){ if(!map) return; for(const h of ['dragPan','scrollZoom','dragRotate','doubleClickZoom','touchZoomRotate','boxZoom']) map[h] && (on ? map[h].enable() : map[h].disable()); }
+function recenter(){ if(!map || !mapReady || !CONFIG.views[currentView]) return; map.flyTo({...CONFIG.views[currentView], duration:1800, essential:true}); }
 function setView(v, instant){
+  document.querySelectorAll('.mapboxgl-popup').forEach(p => p.remove());
   const mp = $('#map');
   if(!v || v === 'none'){ mp.classList.add('off'); currentView = v; return; }
   if(!map || !mapReady){ return; }
@@ -764,7 +830,7 @@ function setView(v, instant){
     instant || reduceMotion ? map.jumpTo(cam) : map.flyTo({...cam, duration:2600, essential:true});
     for(const k in markers) markers[k].forEach(m => (k === v ? m.addTo(map) : m.remove()));
   }
-  currentView = v;
+  currentView = v; setInteractive(MAP_PLAY.includes(v));
 }
 
 /* ---------- ventanas en vivo y reels ---------- */
@@ -798,7 +864,7 @@ let LID = 0;
 function logoSVG(square){ const id = 'wv' + (++LID);
   const sq = `<mask id="${id}" maskUnits="userSpaceOnUse"><rect x="0" y="0" width="100" height="93" fill="#fff"/><path d="M-2 9.2 C 36 9.2, 64 84, 102 84" fill="none" stroke="#000" stroke-width="9.5"/></mask><rect x="0" y="0" width="100" height="93" fill="#fff" mask="url(#${id})"/>`;
   if(square) return `<svg viewBox="0 0 100 93" style="width:100%;height:100%;display:block">${sq}</svg>`;
-  return `<svg viewBox="0 0 300 100" style="height:100%;width:auto;display:block;overflow:visible">${sq}<text x="105" y="95" textLength="174.5" lengthAdjust="spacingAndGlyphs" fill="#fff" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-weight="700" font-size="54">smability</text><circle cx="290" cy="88" r="6.4" fill="none" stroke="#fff" stroke-width="1.3" opacity=".8"/><text x="290" y="91.2" fill="#fff" font-family="Arial,sans-serif" font-weight="700" font-size="9" text-anchor="middle" opacity=".8">c</text></svg>`; }
+  return `<svg viewBox="0 0 294 100" style="height:100%;width:auto;display:block;overflow:visible">${sq}<text x="103.5" y="95" fill="#fff" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-weight="700" font-size="40.3">smability</text><circle cx="286.3" cy="89.3" r="5.2" fill="none" stroke="#fff" stroke-width="1.15" opacity=".8"/><text x="286.3" y="92.1" fill="#fff" font-family="Arial,sans-serif" font-weight="700" font-size="8.3" text-anchor="middle" opacity=".8">c</text></svg>`; }
 $$('.logo-w').forEach(el => el.innerHTML = logoSVG(false));
 $$('.logo-sq').forEach(el => el.innerHTML = logoSVG(true));
 
@@ -859,6 +925,7 @@ function toggleIndex(force){ const open = force ?? !$('#index').classList.contai
 document.addEventListener('click', e => {
   const md = e.target.closest('[data-mode]'); if(md){ if(md.dataset.mode !== mode) setMode(md.dataset.mode); return; }
   if(e.target.closest('[data-next]')){ next(); return; }
+  if(e.target.closest('[data-recenter]')){ recenter(); return; }
   const go = e.target.closest('[data-go]');
   if(go){ const v = go.dataset.go; if(isNaN(+v)){ let k = slides.findIndex(s => s.id === v); if(k < 0){ setMode('45'); k = slides.findIndex(s => s.id === v); } goTo(k); } else goTo(+v - 1); toggleIndex(false); return; }
   if(!e.target.closest('#index, #btn-index')) toggleIndex(false);
@@ -882,7 +949,7 @@ document.addEventListener('keydown', e => {
 });
 let tx = null;
 addEventListener('touchstart', e => { tx = e.touches[0].clientX; }, {passive:true});
-addEventListener('touchend', e => { if(tx === null) return; const dx = e.changedTouches[0].clientX - tx; if(Math.abs(dx) > 60 && !e.target.closest('.win, .media')) (dx < 0 ? next : prev)(); tx = null; }, {passive:true});
+addEventListener('touchend', e => { if(tx === null) return; const dx = e.changedTouches[0].clientX - tx; if(Math.abs(dx) > 60 && !e.target.closest('.win, .media, #map')) (dx < 0 ? next : prev)(); tx = null; }, {passive:true});
 addEventListener('resize', () => fitPanel(slides[current]));
 
 /* ---------- reloj de la sesión ---------- */
