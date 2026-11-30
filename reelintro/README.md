@@ -56,3 +56,6 @@ y lecturas → los datos suben a AIreGPT → cierre.
   que viajan de SMAA al teléfono; responsivo: en el celular elige solo el formato vertical y cambia al girar, controles más grandes
   en dos renglones y audio que arranca con el primer toque (iOS/Android). Versión visible en la barra: «v15».
   Pendiente: frase 14 de voz («…y un micrófono escucha la ciudad.», entra en 40.0 s, máx. ~2.4 s).
+- v16 (29 nov): con AIreGPT, la onda blanca del inicio sale de SMAA y conecta el combo con el chat; un pulso de luz viaja por la onda
+  antes de cada mensaje y llega con un anillo al teléfono. Al cerrar (72.4–74.2 s) el combo y el teléfono se desvanecen, la onda se
+  suelta y se vuelve la «S» del logo; aparece el cuadro y «smability©». El cierre con el QR vuelve a quedar limpio y centrado, sin estación.

@@ -55,7 +55,7 @@ body.render #ctl,body.render #play,body.render #load{display:none!important}
   <button id="bVoz" type="button" aria-label="Voz en off" aria-pressed="true">VOZ</button>
   <button id="bFs" type="button" aria-label="Pantalla completa">⛶</button>
   <span class="t" id="tOut">0:00 / 1:18</span>
-  <span class="t" id="ver" title="versión del reel" style="min-width:0;opacity:.55">v15</span>
+  <span class="t" id="ver" title="versión del reel" style="min-width:0;opacity:.55">v16</span>
   <input id="scrub" type="range" min="0" max="78" step="0.02" value="0" aria-label="Posición">
 </div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -369,7 +369,9 @@ function spikeAt(tt){                     // señal del fotodiodo: un pico por c
 
 
 /* ================= ESCENA EN FUNCIÓN DE t ================= */
+let COMBO_FADE = 1;
 function updateScene(t){
+  COMBO_FADE = 1 - sm(seg(t, 72.4, 73.4));                 // al cerrar, el combo se desvanece y solo queda la onda
   const u = t - D;                                        // reloj de SMAA
   /* luz: contraluz y luego la principal; el combo sale de la oscuridad cuando lo toca la onda */
   const lightOn = sm(seg(t, 9.4, 13.2)), backOn = sm(seg(t, 8.0, 11.5));
@@ -409,6 +411,7 @@ function updateScene(t){
     }
     const n = NODE[k], off = EXPLODE[k];
     if(n.userData.p0){ n.position.copy(n.userData.p0); n.position.y += .015*(1 - ap); if(off) n.position.add(V(off[0]*ex, off[1]*ex, off[2]*ex)); }
+    o *= COMBO_FADE;
     m.opacity = o; m.transparent = o < .999; m.depthWrite = o > .85; NODE[k].visible = o > .02;
   }
   const flick = t < 18.4 ? 0 : (t < 19.2 ? (hash(Math.floor(t*22)) > .4 ? 1 : .15) : 1), wake = ease(seg(t, 18.4, 19.4));
@@ -738,6 +741,37 @@ function soundWaves(u, w, h){             // ondas de sonido que llegan al micr�
     g.strokeStyle = `rgba(255,216,77,${k*ph*.75})`; g.beginPath(); g.arc(x, y, r, Math.PI*.12, Math.PI*.88); g.stroke(); }
   g.restore();
 }
+function endLogoGeom(w, h){ const V9 = FMT === "v", S = Math.min(w, h)*(V9 ? .22 : .15), cx = w/2; return {S, cx, sx: cx - logoDX(S), cy: h*(V9 ? .3 : .25)}; }
+/* cierre: la onda del inicio sale del combo y conecta con AIreGPT (un pulso por mensaje); luego se suelta y se vuelve la «S» del logo */
+const LINK_MSG = [63.3, 65.1, 67.3, 69.3];
+function waveLink(t, w, h){
+  if(t < 62.6 || t > 74.3) return;
+  const V9 = FMT === "v", N = 140;
+  const q = V(-.1, SMAA_Y - .02, 0).applyMatrix4(COMBO.matrixWorld).project(cam), A = [(q.x + 1)/2*w, (1 - q.y)/2*h];
+  const B = V9 ? [w*.5, h*(.32 + .26) + 6] : [w*.34 + h*.8*.25 + 6, h*.45];
+  const grow = eio(seg(t, 62.6, 63.5)), m = eio(seg(t, 72.9, 74.0)), L = endLogoGeom(w, h);
+  const dx = B[0] - A[0], dy = B[1] - A[1], len = Math.hypot(dx, dy) || 1, nx = -dy/len, ny = dx/len;
+  const amp = (V9 ? 30 : 34)*(1 - m), ph = t*2.4, cyc = 3;
+  // la onda va del teléfono hacia el combo cuando se suelta: B queda fijo y A se recoge (se lee como «la onda se va al logo»)
+  const pts = [];
+  for(let i=0;i<=N;i++){ const s0 = i/N, s = s0*grow, env = Math.pow(Math.sin(Math.PI*clamp(s0)), .6);
+    const wx = A[0] + dx*s + nx*amp*env*Math.sin(2*Math.PI*cyc*s - ph), wy = A[1] + dy*s + ny*amp*env*Math.sin(2*Math.PI*cyc*s - ph);
+    const [lx, ly] = logoCurve(L.sx, L.cy, L.S, s0);
+    pts.push([lerp(wx, lx, m), lerp(wy, ly, m)]); }
+  const fadeIn = seg(t, 62.6, 62.9);
+  g.save(); g.lineJoin = "round"; g.lineCap = m > .5 ? "butt" : "round";
+  g.beginPath(); pts.forEach(([x,y], i)=> i ? g.lineTo(x, y) : g.moveTo(x, y));
+  g.strokeStyle = `rgba(255,255,255,${fadeIn})`; g.lineWidth = lerp(V9 ? 6 : 5, L.S*.095, m); g.shadowColor = "rgba(120,160,255,.95)"; g.shadowBlur = 22; g.stroke(); g.shadowBlur = 0;
+  // pulsos: uno por mensaje, del combo al chat
+  if(m < .05) for(const tm of LINK_MSG){ const a = seg(t, tm - 1.0, tm); if(a <= 0 || a >= 1 || t > tm) continue;
+    const idx = Math.round(ease(a)*N*grow), [x, y] = pts[Math.min(idx, N)];
+    const gr = g.createRadialGradient(x, y, 0, x, y, 34); gr.addColorStop(0, "rgba(255,255,255,1)"); gr.addColorStop(.35, "rgba(160,200,255,.75)"); gr.addColorStop(1, "rgba(80,140,255,0)");
+    g.fillStyle = gr; g.beginPath(); g.arc(x, y, 34, 0, 7); g.fill(); }
+  // llegada: anillo en el borde del teléfono
+  if(m < .05) for(const tm of LINK_MSG){ const a = seg(t, tm, tm + .55); if(a <= 0 || a >= 1) continue;
+    g.strokeStyle = `rgba(0,242,254,${.85*(1 - a)})`; g.lineWidth = 3; g.beginPath(); g.arc(B[0], B[1], 10 + a*70, 0, 7); g.stroke(); }
+  g.restore();
+}
 function dataToPhone(t, w, h, px, py){    // cierre: un hilo de datos sale de SMAA hacia el teléfono antes de cada mensaje
   if(t < PS) return;
   const q = V(-.1, SMAA_Y - .02, 0).applyMatrix4(COMBO.matrixWorld).project(cam); if(q.z > 1) return;
@@ -832,19 +866,17 @@ function drawHUD(t){
       if(n > 0 && n < l.length && Math.floor(t*4)%2) g.fillRect(px + 26 + g.measureText(s).width + 2, py + 68 + i*38, 12, 24); });
     g.restore(); }
 
-  dataToPhone(t, w, h, w*(V9 ? .5 : .34), h*(V9 ? .32 : .45));
   drawPhone(t - 20.0, w, h);
 
-  const ue = t - 23.4, end = ease(seg(ue, 50.0, 51.2));
+  const ue = t - 23.4, end = ease(seg(t, 72.6, 73.6));
   if(end > 0){
-    g.save(); g.globalAlpha = end;
-    const sh = V9 ? g.createLinearGradient(0, 0, 0, h) : g.createLinearGradient(0, 0, w, 0);   // se oscurece solo del lado del texto; el combo sigue a la vista
-    sh.addColorStop(0, "rgba(0,3,14,.9)"); sh.addColorStop(V9 ? .5 : .5, "rgba(0,3,14,.82)"); sh.addColorStop(V9 ? .62 : .68, "rgba(0,3,14,0)"); g.fillStyle = sh; g.fillRect(0, 0, w, h);
-    const S = Math.min(w, h)*(V9 ? .22 : .13), cx = w*(V9 ? .5 : .34), sx = cx - logoDX(S), cy = h*(V9 ? .12 : .22);
+    g.save(); g.globalAlpha = end; g.fillStyle = "rgba(0,3,14,.94)"; g.fillRect(0, 0, w, h);
+    const {S, cx, sx, cy} = endLogoGeom(w, h);
+    g.globalAlpha = ease(seg(t, 73.7, 74.2));               // el cuadro aparece detrás de la onda cuando ya tiene la forma de la «S»
     g.fillStyle = "#000"; g.fillRect(sx - S/2, cy - S*LOGO_H/2, S, S*LOGO_H); g.strokeStyle = "rgba(159,178,255,.4)"; g.lineWidth = 2; g.strokeRect(sx - S/2, cy - S*LOGO_H/2, S, S*LOGO_H);
-    const dr = eio(seg(ue, 50.4, 51.8)); g.beginPath(); for(let i=0;i<=80;i++){ const uu = i/80*dr, [x,y] = logoCurve(sx, cy, S, uu); i ? g.lineTo(x,y) : g.moveTo(x,y); }
-    g.strokeStyle = "#fff"; g.lineWidth = S*.095; g.lineCap = "butt"; g.shadowColor = "rgba(120,160,255,.9)"; g.shadowBlur = 16; g.stroke(); g.shadowBlur = 0;
-    g.globalAlpha = end*ease(seg(ue, 50.8, 51.6)); g.fillStyle = "#fff"; logoText(sx, cy, S);
+    if(t >= 74.3){ g.globalAlpha = 1; g.beginPath(); for(let i=0;i<=80;i++){ const [x,y] = logoCurve(sx, cy, S, i/80); i ? g.lineTo(x,y) : g.moveTo(x,y); }
+      g.strokeStyle = "#fff"; g.lineWidth = S*.095; g.lineCap = "butt"; g.shadowColor = "rgba(120,160,255,.9)"; g.shadowBlur = 16; g.stroke(); g.shadowBlur = 0; }
+    g.globalAlpha = ease(seg(t, 74.0, 74.6)); g.fillStyle = "#fff"; logoText(sx, cy, S);
     const ty = cy + S*LOGO_H/2 + S*.12 + (V9 ? 80 : 64);
     const l1 = ease(seg(ue, 51.2, 52.0)), l2 = ease(seg(ue, 51.9, 52.7)), l3 = ease(seg(ue, 52.6, 53.2)), lq = ease(seg(ue, 53.0, 53.7)), fs = V9 ? 68 : 72;
     g.textAlign = "center"; g.textBaseline = "top"; g.font = F(800, fs);
@@ -852,13 +884,14 @@ function drawHUD(t){
     g.globalAlpha = end*l2; g.fillStyle = "#9FB2FF"; g.fillText(tx("tag2"), cx, ty + fs*1.2 + (1-l2)*14);
     g.globalAlpha = end*l3; g.font = F(500, V9 ? 30 : 28); g.fillStyle = "rgba(199,210,255,.85)"; g.fillText(tx("tag3"), cx, ty + fs*2.6);
     /* QR al bot de AIreGPT en Telegram */
-    if(lq > 0){ const qs = V9 ? 240 : 180, qy = ty + fs*2.6 + (V9 ? 90 : 62) + (1 - lq)*14, n = QR_ROWS.length, pad = qs*.07, cell = (qs - 2*pad)/n, qx = cx - qs/2;
+    if(lq > 0){ const qs = V9 ? 300 : 180, qy = ty + fs*2.6 + (V9 ? 90 : 62) + (1 - lq)*14, n = QR_ROWS.length, pad = qs*.07, cell = (qs - 2*pad)/n, qx = cx - qs/2;
       g.globalAlpha = end*lq; g.shadowColor = "rgba(0,242,254,.45)"; g.shadowBlur = 30; rr(qx, qy, qs, qs, 14); g.fillStyle = "#fff"; g.fill(); g.shadowBlur = 0;
       g.fillStyle = "#001766"; for(let r=0;r<n;r++) for(let c=0;c<n;c++) if(QR_ROWS[r][c] === "1") g.fillRect(Math.floor(qx + pad + c*cell), Math.floor(qy + pad + r*cell), Math.ceil(cell), Math.ceil(cell));
       g.font = F(700, V9 ? 26 : 21, "mono"); g.fillStyle = "#9FB2FF"; g.textAlign = "center"; g.textBaseline = "top"; g.fillText(tx("qrL"), cx, qy + qs + (V9 ? 22 : 16)); }
-    g.font = F(700, V9 ? 26 : 22, "mono"); g.fillStyle = "rgba(159,178,255,.75)"; g.fillText("smability.io  ·  AIreGPT", cx, h*(V9 ? .955 : .9));
+    g.globalAlpha = end*l3; g.font = F(700, V9 ? 26 : 22, "mono"); g.fillStyle = "rgba(159,178,255,.75)"; g.fillText("smability.io  ·  AIreGPT", cx, h*(V9 ? .86 : .9));
     g.restore();
   }
+  waveLink(t, w, h);
 
   drawTuning(t, w, h);
 
