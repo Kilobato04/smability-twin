@@ -55,7 +55,7 @@ body.render #ctl,body.render #play,body.render #load{display:none!important}
   <button id="bVoz" type="button" aria-label="Voz en off" aria-pressed="true">VOZ</button>
   <button id="bFs" type="button" aria-label="Pantalla completa">⛶</button>
   <span class="t" id="tOut">0:00 / 1:18</span>
-  <span class="t" id="ver" title="versión del reel" style="min-width:0;opacity:.55">v16</span>
+  <span class="t" id="ver" title="versión del reel" style="min-width:0;opacity:.55">v17</span>
   <input id="scrub" type="range" min="0" max="78" step="0.02" value="0" aria-label="Posición">
 </div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -226,18 +226,21 @@ const WAVE = points(900), HAZE = points(500), AIR = points(520), STREAM = points
 /* ---------- lluvia: rayas finas inclinadas por el viento ---------- */
 const RAIN_N = 2600, RAIN = (()=>{ const geo = new THREE.BufferGeometry(); geo.setAttribute("position", new THREE.BufferAttribute(new Float32Array(RAIN_N*6), 3));
   geo.setAttribute("color", new THREE.BufferAttribute(new Float32Array(RAIN_N*6), 3));
-  const l = new THREE.LineSegments(geo, new THREE.LineBasicMaterial({vertexColors:true, transparent:true, opacity:.55, blending:THREE.AdditiveBlending, depthWrite:false}));
+  const l = new THREE.LineSegments(geo, new THREE.LineBasicMaterial({vertexColors:true, transparent:true, opacity:.5, blending:THREE.AdditiveBlending, depthWrite:false}));
   l.frustumCulled = false; l.renderOrder = 9; scene.add(l); return l; })();
-const RAIN_DROP = Array.from({length:RAIN_N}, (_,i)=>{ const R = rng(20000+i), near = i < 1100, head = i < 90, panel = i >= 90 && i < 260;
+const RAIN_DROP = Array.from({length:RAIN_N}, (_,i)=>{ const R = rng(20000+i), near = i < 1100, head = i < 14, panel = i >= 14 && i < 38;   // pocas gotas sobre CHAAK y el panel: sin «columna de regadera»
   let x, z, top;
   if(head){ const a = R()*Math.PI*2, r = Math.sqrt(R())*.068; x = Math.cos(a)*r; z = Math.sin(a)*r; }
   else if(panel){ x = -.215 + R()*.175; z = -.135 + R()*.27; }
   else if(near){ x = -2.2 + R()*4.4; z = -2.2 + R()*4.4; }
   else { x = -18 + R()*30; z = -40 + R()*80; }
-  return {x, z, ph:R(), v:7.5 + R()*1.5, H:(near ? 5.5 : 14), kind: head ? 1 : panel ? 2 : 0, near}; });
+  return {x, z, ph:R(), v:6.5 + R()*2.5, H:(near ? 5.5 : 14), kind: head ? 1 : panel ? 2 : 0, near, br:.35 + R()*.65, gx:(R() - .5)*.35, gz:(R() - .5)*.2}; });
 const WIND = V(.55, 0, .25);                                  // deriva de la lluvia (m/s)
 const headTop = r => CHAAK_Y + (r < .034 ? .927 : r < .0587 ? lerp(.927, .920, (r-.034)/.0247) : lerp(.920, .910, (r-.0587)/.0106));
 const panelTop = x => SMAA_Y + (.1245 + .731*(x*1000 + 46)/1000) + .005;   // +5 mm: el vidrio sobre el marco     // cara superior del panel (inclinado 37°, baja hacia el frente)
+/* escurrimientos: gotas que se forman en el borde del cabezal de CHAAK y en el filo del panel y caen solas */
+const DRIPS = Array.from({length:14}, (_,i)=>{ const R = rng(31000+i), rim = i < 8, a = R()*Math.PI*2;
+  return rim ? {x: Math.cos(a)*.069, z: Math.sin(a)*.069, y: CHAAK_Y + .905, per: .9 + R()*1.4, ph: R()} : {x: -.215 + R()*.02, z: -.12 + R()*.24, y: panelTop(-.215) - .004, per: .7 + R()*1.1, ph: R()}; });
 function surfaceAt(d){ return d.kind === 1 ? headTop(Math.hypot(d.x, d.z)) : d.kind === 2 ? panelTop(d.x) : d.near ? ROOF_Y : ROOF_Y - ROOF_H; }
 
 /* ---------- datos SMAA (coordenadas del modelo, en metros; el modelo cuelga del tubo de CHAAK) ---------- */
@@ -331,6 +334,10 @@ function productCam(){
   const V9 = FMT === "v", d = V9 ? 2.9 : 2.2, dir = V(-.75, .16, .64).normalize();
   return {p: PS_T.clone().add(dir.multiplyScalar(d)), q: PS_T.clone(), off: V9 ? [0, -.26] : [-.2, 0]};
 }
+function mapBackdrop(t){                 // vista nocturna fija desde la azotea (no sigue a la cámara del combo): fondo de ciudad para el cierre
+  const b = (-.2 - (t - PS)*.012), p = V(0, ROOF_Y + 22, 0), q = p.clone().add(V(Math.sin(b)*100, -13, Math.cos(b)*100));
+  return {p, q};
+}
 function camAt(t){
   if(t >= PS) return productCam();
   let i = 0; while(i < KEYS.length-2 && t > KEYS[i+1].t) i++;
@@ -381,7 +388,7 @@ function updateScene(t){
 
   /* final: con Mapbox (?map=1) el piso del estudio se desvanece y aparece la ciudad real; sin mapa, todo sigue en el limbo */
   limboFloor.material.opacity = 1 - (USE_MAP ? rv : 0); contact.material.opacity = 1 - (USE_MAP ? .6*rv : 0);
-  if(USE_MAP && map) $("map").style.opacity = (rv0*(1 - seg(t, 60.9, PS))).toFixed(3);
+  if(USE_MAP && map) $("map").style.opacity = rv0.toFixed(3);
 
   /* carcasas translúcidas: primero CHAAK, panel, batería y trípode; luego la carcasa de SMAA; foco en la pieza que se explica */
   const out = 1 - sm(seg(t, 50.6, 53.4));                // se vuelve sólida al salir la cámara
@@ -451,24 +458,29 @@ function updateScene(t){
   for(let i=0;i<RAIN_N;i++){
     const d = RAIN_DROP[i], per = d.H/d.v, top = (d.near ? SMAA_Y + 2.2 : 14), surf = surfaceAt(d);
     const fall = ((t/per + d.ph) % 1) * d.H, y = top - fall, dt = (top - y)/d.v;
-    const x = d.x + WIND.x*(dt - (top - surf)/d.v), z = d.z + WIND.z*(dt - (top - surf)/d.v);
-    const L = d.near ? .09 : .32, vis = (y > surf ? 1 : 0) * rain * (d.near ? 1 : farRain);
-    const o = i*6, k = WIND.clone().multiplyScalar(L/d.v), Lv = vis > .02 ? L : 0;          // gota apagada = segmento de largo cero
+    const wx = WIND.x + d.gx, wz = WIND.z + d.gz, x = d.x + wx*(dt - (top - surf)/d.v), z = d.z + wz*(dt - (top - surf)/d.v);
+    const L = (d.near ? .012 : .035)*d.v, close = d.kind ? (y - surf < .6 ? 1 : 0) : 1;     // las gotas sobre los equipos solo se ven al final de su caída
+    const vis = (y > surf ? 1 : 0) * rain * (d.near ? 1 : farRain) * close;
+    const o = i*6, k = V(wx, 0, wz).multiplyScalar(L/d.v), Lv = vis > .02 ? L : 0;          // gota apagada = segmento de largo cero
     rp[o] = x; rp[o+1] = y; rp[o+2] = z; rp[o+3] = x - (Lv ? k.x : 0); rp[o+4] = y + Lv; rp[o+5] = z - (Lv ? k.z : 0);
-    const c = vis*(d.near ? .8 : .6); for(let j=0;j<6;j+=3){ rc[o+j] = c*.82; rc[o+j+1] = c*.9; rc[o+j+2] = c; }
+    const c = vis*(d.near ? .62 : .45)*d.br; for(let j=0;j<6;j+=3){ const tip = j ? .35 : 1; rc[o+j] = c*.8*tip; rc[o+j+1] = c*.88*tip; rc[o+j+2] = c*tip; }   // punta brillante, cola tenue
     if(!d.near || sp >= SPLASH.n - 8 || rain <= 0) continue;
     let tImp = ((Math.floor(t/per + d.ph) - d.ph) + (top - surf)/d.H)*per; if(t - tImp < 0) tImp -= per; const age = t - tImp;
-    const R = rng(Math.floor(tImp*1000) + i*7), nN = d.kind ? 6 : 2, ix = d.x, iz = d.z, life = d.kind ? .34 : .26;
+    const R = rng(Math.floor(tImp*1000) + i*7), nN = d.kind ? 2 + Math.floor(R()*3) : 2, ix = d.x, iz = d.z, life = d.kind ? .22 : .2;
     if(age < 0 || age > life) continue;
-    if(d.kind && age < .07) SPLASH.set(sp++, ix, surf + .002, iz, .007*(1 - age/.07), 1, 1, 1, rain);    // destello del impacto
+    if(d.kind && age < .05) SPLASH.set(sp++, ix, surf + .002, iz, .0045*(1 - age/.05), 1, 1, 1, .7*rain);    // destello del impacto, breve
     for(let k2=0;k2<nN;k2++){
-      const a = R()*Math.PI*2, hs = .08 + R()*.22, vs = .45 + R()*.7;               // corona de gotitas: pocos cm de alcance, en arco
+      const a = R()*Math.PI*2, hs = .04 + R()*.12, vs = .22 + R()*.38;               // pocas gotitas, cortas y bajas: salpicadura, no chorro
       let vx = Math.cos(a)*hs, vy = vs, vz = Math.sin(a)*hs;
       if(d.kind === 2){ vx = vx*.6 - .5903*vs*.5 - .12; vy = .8072*vs; }                // en el panel salen según su inclinación y escurren al frente
       const px = ix + vx*age, py = surf + vy*age - 4.9*age*age, pz = iz + vz*age;
-      SPLASH.set(sp++, px, py, pz, (d.kind ? .0034 : .003)*(.7 + .5*R()), .9, .95, 1, (1 - age/life)*rain*(d.kind ? 1 : .35));
+      SPLASH.set(sp++, px, py, pz, (d.kind ? .0024 : .0022)*(.7 + .5*R()), .9, .95, 1, (1 - age/life)*rain*(d.kind ? .8 : .3));
     }
   }
+  for(const q of DRIPS){ if(rain <= 0 || sp >= SPLASH.n - 2) break;     // gota que crece en el borde y se suelta
+    const k = ((t/q.per + q.ph) % 1), hang = .55, x = q.x + .0, z = q.z;
+    if(k < hang){ const g0 = k/hang; SPLASH.set(sp++, x, q.y - .002 - .003*g0, z, .0012 + .0016*g0, .85, .92, 1, .55*rain*g0); }
+    else { const a = (k - hang)*q.per, y = q.y - .005 - 4.9*a*a; if(y > ROOF_Y) SPLASH.set(sp++, x, y, z, .0026, .85, .92, 1, .6*rain); } }
   RAIN.geometry.attributes.position.needsUpdate = RAIN.geometry.attributes.color.needsUpdate = true;
   for(let i=sp;i<SPLASH.n;i++) SPLASH.set(i, 0, 0, 0, 0, 0, 0, 0, 0);
   SPLASH.done();
@@ -742,34 +754,42 @@ function soundWaves(u, w, h){             // ondas de sonido que llegan al micr�
   g.restore();
 }
 function endLogoGeom(w, h){ const V9 = FMT === "v", S = Math.min(w, h)*(V9 ? .22 : .15), cx = w/2; return {S, cx, sx: cx - logoDX(S), cy: h*(V9 ? .3 : .25)}; }
-/* cierre: la onda del inicio sale del combo y conecta con AIreGPT (un pulso por mensaje); luego se suelta y se vuelve la «S» del logo */
+/* cierre: la misma onda de partículas del inicio (≈11 s) sale de la carcasa de SMAA y llega al chat de AIreGPT;
+   un pulso brillante viaja por ella antes de cada mensaje. Al final las partículas se juntan en la «S» del logo. */
 const LINK_MSG = [63.3, 65.1, 67.3, 69.3];
+const DOT = (()=>{ const c = document.createElement("canvas"); c.width = c.height = 64; const x = c.getContext("2d"), gr = x.createRadialGradient(32,32,0,32,32,32);
+  gr.addColorStop(0, "rgba(255,255,255,1)"); gr.addColorStop(.28, "rgba(215,228,255,.85)"); gr.addColorStop(.6, "rgba(130,165,255,.28)"); gr.addColorStop(1, "rgba(80,120,255,0)");
+  x.fillStyle = gr; x.fillRect(0,0,64,64); return c; })();
+function smaaFaceScreen(w, h){            // punto de la carcasa de SMAA que mira a la cámara (no el panel)
+  const C = V(-.088, SMAA_Y - .07, 0), lc = COMBO.worldToLocal(cam.position.clone()), dir = V(lc.x - C.x, 0, lc.z - C.z).normalize();
+  const P = C.clone().addScaledVector(dir, .085); COMBO.localToWorld(P); const q = P.project(cam);
+  return [(q.x + 1)/2*w, (1 - q.y)/2*h];
+}
 function waveLink(t, w, h){
-  if(t < 62.6 || t > 74.3) return;
-  const V9 = FMT === "v", N = 140;
-  const q = V(-.1, SMAA_Y - .02, 0).applyMatrix4(COMBO.matrixWorld).project(cam), A = [(q.x + 1)/2*w, (1 - q.y)/2*h];
-  const B = V9 ? [w*.5, h*(.32 + .26) + 6] : [w*.34 + h*.8*.25 + 6, h*.45];
-  const grow = eio(seg(t, 62.6, 63.5)), m = eio(seg(t, 72.9, 74.0)), L = endLogoGeom(w, h);
-  const dx = B[0] - A[0], dy = B[1] - A[1], len = Math.hypot(dx, dy) || 1, nx = -dy/len, ny = dx/len;
-  const amp = (V9 ? 30 : 34)*(1 - m), ph = t*2.4, cyc = 3;
-  // la onda va del teléfono hacia el combo cuando se suelta: B queda fijo y A se recoge (se lee como «la onda se va al logo»)
-  const pts = [];
-  for(let i=0;i<=N;i++){ const s0 = i/N, s = s0*grow, env = Math.pow(Math.sin(Math.PI*clamp(s0)), .6);
-    const wx = A[0] + dx*s + nx*amp*env*Math.sin(2*Math.PI*cyc*s - ph), wy = A[1] + dy*s + ny*amp*env*Math.sin(2*Math.PI*cyc*s - ph);
-    const [lx, ly] = logoCurve(L.sx, L.cy, L.S, s0);
-    pts.push([lerp(wx, lx, m), lerp(wy, ly, m)]); }
-  const fadeIn = seg(t, 62.6, 62.9);
-  g.save(); g.lineJoin = "round"; g.lineCap = m > .5 ? "butt" : "round";
-  g.beginPath(); pts.forEach(([x,y], i)=> i ? g.lineTo(x, y) : g.moveTo(x, y));
-  g.strokeStyle = `rgba(255,255,255,${fadeIn})`; g.lineWidth = lerp(V9 ? 6 : 5, L.S*.095, m); g.shadowColor = "rgba(120,160,255,.95)"; g.shadowBlur = 22; g.stroke(); g.shadowBlur = 0;
-  // pulsos: uno por mensaje, del combo al chat
-  if(m < .05) for(const tm of LINK_MSG){ const a = seg(t, tm - 1.0, tm); if(a <= 0 || a >= 1 || t > tm) continue;
-    const idx = Math.round(ease(a)*N*grow), [x, y] = pts[Math.min(idx, N)];
-    const gr = g.createRadialGradient(x, y, 0, x, y, 34); gr.addColorStop(0, "rgba(255,255,255,1)"); gr.addColorStop(.35, "rgba(160,200,255,.75)"); gr.addColorStop(1, "rgba(80,140,255,0)");
-    g.fillStyle = gr; g.beginPath(); g.arc(x, y, 34, 0, 7); g.fill(); }
-  // llegada: anillo en el borde del teléfono
+  if(t < 62.6 || t > 74.4) return;
+  const V9 = FMT === "v", L = endLogoGeom(w, h);
+  const A = smaaFaceScreen(w, h), B = V9 ? [w*.5 - h*.26*.36, h*.58 + 4] : [w*.34 + h*.2 + 4, h*.45];
+  const grow = eio(seg(t, 62.6, 64.0)), m = eio(seg(t, 72.9, 74.0)), fadeIn = seg(t, 62.6, 62.9), dotsOut = 1 - seg(t, 74.0, 74.35);
+  const dx = B[0] - A[0], dy = B[1] - A[1], len = Math.hypot(dx, dy) || 1, ux = dx/len, uy = dy/len, nx = -uy, ny = ux;
+  const amp0 = (V9 ? .045 : .085)*h, lam0 = len*.42, lam1 = len*.07, N = clamp(Math.round(len/6), 50, 300);   // partículas separadas, como en la onda del inicio
+  g.save(); g.globalCompositeOperation = "lighter";
+  for(let i=0;i<N;i++){
+    const d = i/(N - 1); if(d > grow + .002 && m < .01) continue;
+    // forma de la onda del inicio: amplia y lenta al salir, más cerrada y apretada al llegar
+    const amp = (amp0*Math.pow(1 - d, 1.6) + 4)*(1 - m)*sm(clamp(d/.14)), lam = lerp(lam0, lam1, Math.pow(d, .8));
+    const phs = (d*len)/lam*Math.PI*2 - t*5, off = Math.sin(phs)*amp;
+    let x = A[0] + dx*d + nx*off, y = A[1] + dy*d + ny*off;
+    // frente brillante al crecer y pulsos por mensaje
+    let hot = Math.exp(-Math.pow((grow - d)*30, 2))*(grow < 1 ? 1 : 0);
+    for(const tm of LINK_MSG){ const a = seg(t, tm - 1.0, tm); if(a > 0 && a < 1) hot = Math.max(hot, Math.exp(-Math.pow((ease(a) - d)*26, 2))); }
+    let r = lerp(V9 ? 9 : 9, 3, Math.pow(d, .6))*(1 + 1.4*hot*(1 - m));
+    if(m > 0){ const [lx, ly] = logoCurve(L.sx, L.cy, L.S, d); x = lerp(x, lx, m); y = lerp(y, ly, m); r = lerp(r, L.S*.05, m); }
+    g.globalAlpha = fadeIn*dotsOut*(.75 + .25*hot);
+    g.drawImage(DOT, x - r, y - r, 2*r, 2*r);
+  }
+  // llegada de cada mensaje: anillo en el borde del teléfono
   if(m < .05) for(const tm of LINK_MSG){ const a = seg(t, tm, tm + .55); if(a <= 0 || a >= 1) continue;
-    g.strokeStyle = `rgba(0,242,254,${.85*(1 - a)})`; g.lineWidth = 3; g.beginPath(); g.arc(B[0], B[1], 10 + a*70, 0, 7); g.stroke(); }
+    g.globalAlpha = .85*(1 - a); g.strokeStyle = "rgb(0,242,254)"; g.lineWidth = 3; g.beginPath(); g.arc(B[0], B[1], 10 + a*70, 0, 7); g.stroke(); }
   g.restore();
 }
 function dataToPhone(t, w, h, px, py){    // cierre: un hilo de datos sale de SMAA hacia el teléfono antes de cada mensaje
@@ -874,7 +894,7 @@ function drawHUD(t){
     const {S, cx, sx, cy} = endLogoGeom(w, h);
     g.globalAlpha = ease(seg(t, 73.7, 74.2));               // el cuadro aparece detrás de la onda cuando ya tiene la forma de la «S»
     g.fillStyle = "#000"; g.fillRect(sx - S/2, cy - S*LOGO_H/2, S, S*LOGO_H); g.strokeStyle = "rgba(159,178,255,.4)"; g.lineWidth = 2; g.strokeRect(sx - S/2, cy - S*LOGO_H/2, S, S*LOGO_H);
-    if(t >= 74.3){ g.globalAlpha = 1; g.beginPath(); for(let i=0;i<=80;i++){ const [x,y] = logoCurve(sx, cy, S, i/80); i ? g.lineTo(x,y) : g.moveTo(x,y); }
+    if(t >= 74.0){ g.globalAlpha = ease(seg(t, 74.0, 74.35)); g.beginPath(); for(let i=0;i<=80;i++){ const [x,y] = logoCurve(sx, cy, S, i/80); i ? g.lineTo(x,y) : g.moveTo(x,y); }
       g.strokeStyle = "#fff"; g.lineWidth = S*.095; g.lineCap = "butt"; g.shadowColor = "rgba(120,160,255,.9)"; g.shadowBlur = 16; g.stroke(); g.shadowBlur = 0; }
     g.globalAlpha = ease(seg(t, 74.0, 74.6)); g.fillStyle = "#fff"; logoText(sx, cy, S);
     const ty = cy + S*LOGO_H/2 + S*.12 + (V9 ? 80 : 64);
@@ -941,7 +961,7 @@ function initMap(){
     mapOK = true; mapFov();
     // precarga los mosaicos de todo el tramo final (53–78 s) antes de reproducir; luego el mapa se queda quieto en 52.5 s
     const views = [78, 70, 64, 60, 57, 54.5, MAP_T0];
-    const next = ()=>{ if(!views.length){ mapReady = true; ready(); return; } const k = camAt(views.shift()); syncMap(k.p, k.q); map.once("idle", next); };
+    const next = ()=>{ if(!views.length){ mapReady = true; ready(); return; } const tv = views.shift(), k = tv >= PS ? mapBackdrop(tv) : camAt(tv); syncMap(k.p, k.q); map.once("idle", next); };
     next();
   });
   map.on("error", e=> console.warn("Mapbox:", e && e.error && e.error.message));
@@ -962,8 +982,10 @@ function render(t){
   if(c.off){ const w = W(), h = H(); cam.setViewOffset(w, h, c.off[0]*w, c.off[1]*h, w, h); } else if(cam.view && cam.view.enabled) cam.clearViewOffset();
   cam.updateMatrixWorld();
   const prod = t >= PS; tripod.visible = !prod; COMBO.rotation.y = prod ? -.35 + (t - PS)*.045 : 0;
-  if(USE_MAP){ if(t >= MAP_T0 && t < PS){ syncMap(); mapParked = false; } else if(!mapParked && mapOK){ const k = camAt(MAP_T0); syncMap(k.p, k.q); mapParked = true; } }
-  $("map").style.visibility = USE_MAP && t >= MAP_T0 && t < PS ? "visible" : "hidden";
+  if(USE_MAP && t >= PS){ const k = mapBackdrop(t); syncMap(k.p, k.q); mapParked = false; }
+  else if(USE_MAP){ if(t >= MAP_T0 && t < PS){ syncMap(); mapParked = false; } else if(!mapParked && mapOK){ const k = camAt(MAP_T0); syncMap(k.p, k.q); mapParked = true; } }
+  $("map").style.visibility = USE_MAP && t >= MAP_T0 ? "visible" : "hidden";
+  if(USE_MAP) $("map").style.filter = t >= PS ? "blur(2px) brightness(.8) saturate(1.1)" : "none";   // fondo desenfocado: el combo y el chat al frente
   updateScene(t);
   renderer.render(scene, cam);
   drawHUD(t);

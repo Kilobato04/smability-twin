@@ -59,3 +59,7 @@ y lecturas → los datos suben a AIreGPT → cierre.
 - v16 (29 nov): con AIreGPT, la onda blanca del inicio sale de SMAA y conecta el combo con el chat; un pulso de luz viaja por la onda
   antes de cada mensaje y llega con un anillo al teléfono. Al cerrar (72.4–74.2 s) el combo y el teléfono se desvanecen, la onda se
   suelta y se vuelve la «S» del logo; aparece el cuadro y «smability©». El cierre con el QR vuelve a quedar limpio y centrado, sin estación.
+- v17 (29 nov): la onda del cierre usa las mismas partículas de la onda del inicio (≈11 s) y sale de la carcasa de SMAA (no del panel);
+  con `?map=1` la ciudad de noche se queda de fondo (desenfocada) detrás del combo y el chat; lluvia más natural: sin «columna» de gotas
+  sobre CHAAK y el panel, gotas con brillo, velocidad y viento variables, salpicaduras pequeñas y cortas, y gotas que escurren del borde
+  del cabezal de CHAAK y del filo del panel.
