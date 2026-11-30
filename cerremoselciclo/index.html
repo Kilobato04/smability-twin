@@ -171,6 +171,21 @@ h3{font-size:.74rem;font-family:var(--mono);font-weight:600;letter-spacing:.14em
 .live-wrap{position:relative;width:100%;height:100%;display:grid;grid-template-columns:minmax(300px,380px) minmax(0,1fr);gap:18px}
 .live-side{align-self:center}
 .live-side .panel{width:100%}
+#s-modelos .live-side{align-self:stretch;display:flex;align-items:center;min-height:0}
+#s-modelos .live-side .panel{max-height:100%;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:rgba(148,163,184,.35) transparent}
+.scroll-cue{margin:18px 0 0;font-family:var(--mono);font-size:.66rem;letter-spacing:.14em;text-transform:uppercase;color:var(--accent);animation:cue 2.2s ease-in-out infinite}
+@keyframes cue{50%{transform:translateY(4px);opacity:.6}}
+.api{margin-top:22px;padding-top:20px;border-top:1px solid var(--line)}
+.api h3{margin:6px 0 6px;font-size:1.12rem;line-height:1.25}
+.api .kicker{display:block}
+.api-ex{margin-top:12px;border:1px solid var(--line);border-radius:10px;background:#060b16;overflow:hidden}
+.api-h{display:flex;align-items:center;gap:10px;padding:7px 10px;border-bottom:1px solid var(--line);background:rgba(15,23,42,.7)}
+.api-h b{font-family:var(--mono);font-size:.62rem;letter-spacing:.12em;text-transform:uppercase;color:var(--c)}
+.api-h code{font-family:var(--mono);font-size:.66rem;color:var(--text-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.api-ex pre{margin:0;padding:9px 12px;font:400 .68rem/1.5 var(--mono);color:var(--text-2);white-space:pre;overflow-x:auto}
+.api-ex pre i{font-style:normal}.api-ex .k{color:#7dd3fc}.api-ex .s{color:#86efac}.api-ex .n{color:#fbbf24}
+.uses{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.uses span{font-size:.74rem;padding:4px 10px;border-radius:999px;border:1px solid var(--line);color:var(--text-2);background:rgba(15,23,42,.5)}
 .win{position:relative;min-width:0;border:1px solid var(--line);border-radius:16px;background:#070d1a;overflow:hidden;display:flex;flex-direction:column;box-shadow:0 24px 60px rgba(0,0,0,.45)}
 .win-head{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:9px 14px;border-bottom:1px solid var(--line);background:rgba(8,14,27,.95)}
 .win-head .dots{display:flex;gap:6px}.win-head .dots i{width:10px;height:10px;border-radius:50%;background:rgba(148,163,184,.28)}
@@ -519,6 +534,45 @@ body.media .bar:hover{opacity:1}
         </div>
         <p class="lead rv" style="--i:4;margin-top:12px;font-size:.84rem">Los mismos modelos alimentan las alertas de AIreGPT y están abiertos por API.</p>
         <a class="btn-ghost rv" style="--i:5;margin-top:16px;display:inline-flex" href="https://map.airegpt.ai/" target="_blank" rel="noopener">Abrir map.airegpt.ai ↗</a>
+        <p class="scroll-cue rv" style="--i:6">API para terceros ↓</p>
+
+        <div class="api" id="api">
+          <span class="kicker">La API como producto</span>
+          <h3>Aire y lluvia por coordenada, en una llamada</h3>
+          <p class="lead">Cualquier app o plataforma pide una ubicación y recibe el aire y la lluvia de ese punto, minuto a minuto. Es la misma información que usa AIreGPT.</p>
+          <div class="api-ex" style="--c:var(--c-aire)"><div class="api-h"><b>Aire</b><code>GET /v1/aire?lat=19.43&amp;lon=-99.13</code></div><pre>{
+  <i class="k">"zona"</i>: <i class="s">"Cuauhtémoc"</i>,
+  <i class="k">"ias"</i>: <i class="n">31</i>,
+  <i class="k">"nivel"</i>: <i class="s">"buena"</i>,
+  <i class="k">"dominante"</i>: <i class="s">"o3"</i>,
+  <i class="k">"pm25_ug"</i>: <i class="n">15.1</i>,
+  <i class="k">"pm10_ug"</i>: <i class="n">28.1</i>,
+  <i class="k">"o3_ppb"</i>: <i class="n">31</i>,
+  <i class="k">"pronostico_3h"</i>: <i class="s">"regular"</i>,
+  <i class="k">"actualizado"</i>: <i class="s">"12:20"</i>
+}</pre></div>
+          <div class="api-ex" style="--c:var(--c-clima)"><div class="api-h"><b>Lluvia</b><code>GET /v1/lluvia?lat=19.43&amp;lon=-99.13</code></div><pre>{
+  <i class="k">"lloviendo"</i>: <i class="n">false</i>,
+  <i class="k">"mm_h"</i>: <i class="n">0.0</i>,
+  <i class="k">"prob_1h"</i>: <i class="n">0.62</i>,
+  <i class="k">"proxima_celda"</i>: {
+    <i class="k">"llega_en_min"</i>: <i class="n">25</i>,
+    <i class="k">"mm_h"</i>: <i class="n">8.5</i>,
+    <i class="k">"rumbo"</i>: <i class="s">"NE → SO"</i>
+  },
+  <i class="k">"alerta"</i>: <i class="s">"lluvia_moderada"</i>
+}</pre></div>
+          <div class="measures" style="margin-top:14px">
+            <div><b>Cómo</b><span>REST y JSON con llave de acceso; por coordenada o por estación; historial para análisis</span></div>
+            <div><b>Alertas</b><span>Webhooks: avisamos a tu sistema cuando el aire empeora o se acerca una tormenta</span></div>
+            <div><b>Cobertura</b><span>CDMX hoy; cada red nueva (como Guatemala) se suma a la misma API</span></div>
+          </div>
+          <span class="kicker" style="margin-top:18px">Quién la integra</span>
+          <div class="uses">
+            <span>Movilidad y reparto</span><span>Seguros</span><span>Inmobiliarias y edificios</span><span>Salud y deporte</span><span>Protección civil</span><span>Escuelas y campus</span><span>Medios y apps del clima</span><span>Industria y agro</span>
+          </div>
+          <p class="lead" style="margin-top:12px;font-size:.74rem;color:var(--text-3)">Ejemplo de formato; las rutas y campos pueden variar.</p>
+        </div>
       </div></div>
       <a class="win win--shot rv" style="--i:2" href="https://map.airegpt.ai/" target="_blank" rel="noopener" title="Abrir el mapa en vivo">
         <div class="win-head"><span class="dots"><i></i><i></i><i></i></span><code>map.airegpt.ai · captura 30/11/26</code><span class="acts"><span class="btn-ghost">Abrir en vivo ↗</span></span></div>
