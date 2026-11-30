@@ -27,21 +27,25 @@ Por dentro, cada pieza tiene una función.
 Un láser cuenta cada partícula que cruza su paso.
 
 8
-00:00:35,600 --> 00:00:40,600
+00:00:35,600 --> 00:00:39,900
 Los gases entran a los electrodos, reaccionan y se vuelven corriente.
 
 9
+00:00:40,000 --> 00:00:42,600
+…y un micrófono escucha la ciudad.
+
+10
 00:00:45,000 --> 00:00:49,400
 Ingeniería mexicana, pieza por pieza.
 
-10
+11
 00:00:50,800 --> 00:00:55,000
 Cada pulso se vuelve una medición, y cada medición, un dato abierto.
 
-11
+12
 00:00:56,200 --> 00:01:01,000
 …en tu ciudad, en tiempo real.
 
-12
+13
 00:01:02,800 --> 00:01:10,400
 Así llega a AIreGPT: para que sepas qué hacer.

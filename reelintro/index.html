@@ -11,7 +11,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600;700&family=Poppins:wght@400;500;600;700;800&family=Roboto+Mono:wght@500;700;900&display=swap" rel="stylesheet">
 <style>
 *{box-sizing:border-box}
-html,body{margin:0;height:100%;background:#000;color:#fff;overflow:hidden;font-family:Inter,system-ui,sans-serif}
+html,body{margin:0;height:100%;background:#010726;-webkit-tap-highlight-color:transparent;color:#fff;overflow:hidden;font-family:Inter,system-ui,sans-serif}
 #stage{position:absolute;left:0;top:0;transform-origin:0 0;overflow:hidden;background:radial-gradient(120% 95% at 50% 42%,#0b2275 0%,#03103f 52%,#010726 100%)}
 #stage canvas.l,#map{position:absolute;inset:0;width:100%;height:100%;display:block}
 #map{z-index:0;opacity:0}
@@ -26,6 +26,14 @@ html,body{margin:0;height:100%;background:#000;color:#fff;overflow:hidden;font-f
 #ctl input{width:min(38vw,420px);accent-color:#2046F2}
 body.playing.idle #ctl{opacity:0;pointer-events:none}
 body.playing.idle{cursor:none}
+/* teléfono: controles en dos renglones (botones arriba, barra de tiempo abajo), más grandes para el dedo */
+@media (max-width:760px), (pointer:coarse) and (max-width:1024px){
+  #ctl{flex-wrap:wrap;justify-content:center;width:calc(100vw - 20px);max-width:560px;box-sizing:border-box;gap:6px;padding:8px 10px calc(8px + env(safe-area-inset-bottom,0px));bottom:max(10px, env(safe-area-inset-bottom,0px))}
+  #ctl button{min-width:44px;min-height:40px;padding:6px 8px;font-size:12px}
+  #ctl .t{min-width:0;font-size:11px}
+  #ctl input{order:9;flex:1 1 100%;width:auto;height:28px}
+}
+body.nofs #bFs{display:none}
 body.render #ctl,body.render #play,body.render #load{display:none!important}
 #play{position:fixed;inset:0;display:grid;place-items:center;z-index:6;background:rgba(0,5,16,.35);border:0;cursor:pointer;color:#fff}
 #play[hidden]{display:none}
@@ -47,7 +55,7 @@ body.render #ctl,body.render #play,body.render #load{display:none!important}
   <button id="bVoz" type="button" aria-label="Voz en off" aria-pressed="true">VOZ</button>
   <button id="bFs" type="button" aria-label="Pantalla completa">⛶</button>
   <span class="t" id="tOut">0:00 / 1:18</span>
-  <span class="t" id="ver" title="versión del reel" style="min-width:0;opacity:.55">v14</span>
+  <span class="t" id="ver" title="versión del reel" style="min-width:0;opacity:.55">v15</span>
   <input id="scrub" type="range" min="0" max="78" step="0.02" value="0" aria-label="Posición">
 </div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -92,10 +100,10 @@ if(RENDER_MODE) document.body.classList.add("render");
 /* ---------- textos y subtítulos ---------- */
 let LANG = (Q.get("lang") || "es").toLowerCase().startsWith("en") ? "en" : "es";
 const T = {
-  es:{ physics:"FÍSICA", chem:"QUÍMICA", data:"DATOS", pd:"FOTODIODO · DISPERSIÓN LÁSER", pdSub:"cada pico es una partícula", el1:"ELECTRODO · CO", el2:"ELECTRODO · O₃", elSub:"corriente de la reacción, en nanoamperes",
+  es:{ physics:"FÍSICA", chem:"QUÍMICA", acu:"ACÚSTICA", data:"DATOS", lMic:"MICRÓFONO · RUIDO AMBIENTAL", mic:"NIVEL SONORO · dB(A)", micSub:"ponderación A, como lo escucha el oído", r4:"RUIDO", pd:"FOTODIODO · DISPERSIÓN LÁSER", pdSub:"cada pico es una partícula", el1:"ELECTRODO · CO", el2:"ELECTRODO · O₃", elSub:"corriente de la reacción, en nanoamperes",
        meas:"MEDICIÓN · EN VIVO", sim:"DATOS SIMULADOS", api:"API ABIERTA", online0:"● en línea", q:"¿Cómo está el aire cerca de mi casa? Y avísame si va a llover cuando salga del trabajo 🏠🏢",
        online:"● EN LÍNEA · Aire + Lluvia", cA:"🌫️ AIRE AHORA · CASA", cAh:"Calidad del aire: regular", cAs:"Col. Roma · hace 1 min", cIas:"IAS", cIasV:"Regular · 62",
-       cPM:"PM2.5", cO3:"OZONO", cWx:["14 °C","HR 88%","Viento 3 m/s NE","Lluvia 4.2 mm/h · última hora"], cAbT:"💨 Por qué", cAb:"La lluvia limpió el aire; el PM2.5 seguirá bajando esta noche.",
+       cPM:"PM2.5", cO3:"OZONO", cWx:["14 °C","HR 88%","Viento 3 m/s NE","Ruido 63 dB(A)","Lluvia 4.2 mm/h · última hora"], cAbT:"💨 Por qué", cAb:"La lluvia limpió el aire; el PM2.5 seguirá bajando esta noche.",
        pApp:"Telegram · AIreGPT", pT:"🌧️ REGRESA LA LLUVIA · TRABAJO", pM:"Polanco · en 20 min · moderada",
        cR:"🌧️ ALERTA DE LLUVIA · TRABAJO", cRh:"LLUVIA MODERADA EN CAMINO", cRs:"Polanco · en 20 min", cRi:"INTENSIDAD", cRiV:"Moderada (~6 mm/h)", cRbT:"⚠️ Sal antes de las 18:00", cRb:"o lleva paraguas.", hoy:"17:38",
        a1:"Calidad del aire: <b>regular</b>. PM2.5 en 38 µg/m³.", a2:"Está lloviendo (4 mm/h): la lluvia lava el aire y el PM2.5 va a bajar en la próxima hora.", a3:"Si sales, lleva paraguas. Para correr, mejor mañana temprano.",
@@ -106,10 +114,10 @@ const T = {
        aGPS:"GPS", aLipo:"Batería LiPo de respaldo", aSw:"Interruptores", aSil:"Sílica gel", aSol:"Panel solar", aBat:"Batería del panel · autonomía",
        chH:"CHAAK · CABEZAL DE ESTADO SÓLIDO", chS:"SIN PARTES MÓVILES", chW:"Viento", chWv:"3.1 m/s · NE", chR:"Lluvia", chRv:"4.2 mm/h", chQ:"Radiación solar", chQv:"180 W/m²",
        c1:"VARIABLES", c1l:"AIRE · CLIMA · RUIDO", c2:"EQUIPOS", c3:"RESOLUCIÓN", c3l:"EN TIEMPO REAL", r1:"PM2.5", r2:"OZONO", r3:"LLUVIA" },
-  en:{ physics:"PHYSICS", chem:"CHEMISTRY", data:"DATA", pd:"PHOTODIODE · LASER SCATTERING", pdSub:"every peak is a particle", el1:"ELECTRODE · CO", el2:"ELECTRODE · O₃", elSub:"reaction current, in nanoamps",
+  en:{ physics:"PHYSICS", chem:"CHEMISTRY", acu:"ACOUSTICS", data:"DATA", lMic:"MICROPHONE · AMBIENT NOISE", mic:"SOUND LEVEL · dB(A)", micSub:"A-weighted, the way the ear hears it", r4:"NOISE", pd:"PHOTODIODE · LASER SCATTERING", pdSub:"every peak is a particle", el1:"ELECTRODE · CO", el2:"ELECTRODE · O₃", elSub:"reaction current, in nanoamps",
        meas:"LIVE MEASUREMENT", sim:"SIMULATED DATA", api:"OPEN API", online0:"● online", q:"How's the air near my home? And let me know if it'll rain when I leave work 🏠🏢",
        online:"● ONLINE · Air + Rain", cA:"🌫️ AIR NOW · HOME", cAh:"Air quality: moderate", cAs:"Col. Roma · 1 min ago", cIas:"AQI", cIasV:"Moderate · 62",
-       cPM:"PM2.5", cO3:"OZONE", cWx:["14 °C","RH 88%","Wind 3 m/s NE","Rain 4.2 mm/h · last hour"], cAbT:"💨 Why", cAb:"The rain washed the air; PM2.5 will keep dropping tonight.",
+       cPM:"PM2.5", cO3:"OZONE", cWx:["14 °C","RH 88%","Wind 3 m/s NE","Noise 63 dB(A)","Rain 4.2 mm/h · last hour"], cAbT:"💨 Why", cAb:"The rain washed the air; PM2.5 will keep dropping tonight.",
        pApp:"Telegram · AIreGPT", pT:"🌧️ RAIN IS COMING BACK · WORK", pM:"Polanco · in 20 min · moderate",
        cR:"🌧️ RAIN ALERT · WORK", cRh:"MODERATE RAIN ON ITS WAY", cRs:"Polanco · in 20 min", cRi:"INTENSITY", cRiV:"Moderate (~6 mm/h)", cRbT:"⚠️ Leave before 6 pm", cRb:"or take an umbrella.", hoy:"5:38 pm",
        a1:"Air quality: <b>moderate</b>. PM2.5 at 38 µg/m³.", a2:"It's raining (4 mm/h): rain washes the air, so PM2.5 should drop within the hour.", a3:"Take an umbrella if you head out. For a run, wait until tomorrow morning.",
@@ -129,7 +137,8 @@ const SUBS = [
   [22.0, 25.2, "…para respirar el aire.", "…to breathe the air."],
   [25.6, 29.8, "Por dentro, cada pieza tiene una función.", "Inside, every part has a job."],
   [30.6, 35.2, "Un láser cuenta cada partícula que cruza su paso.", "A laser counts every particle that crosses its beam."],
-  [35.6, 40.6, "Los gases entran a los electrodos, reaccionan y se vuelven corriente.", "Gases flow into the electrodes, react and become current."],
+  [35.6, 39.9, "Los gases entran a los electrodos, reaccionan y se vuelven corriente.", "Gases flow into the electrodes, react and become current."],
+  [40.0, 42.6, "…y un micrófono escucha la ciudad.", "…and a microphone listens to the city."],
   [45.0, 49.4, "Ingeniería mexicana, pieza por pieza.", "Engineered in Mexico, piece by piece."],
   [50.8, 55.0, "Cada pulso se vuelve una medición, y cada medición, un dato abierto.", "Every pulse becomes a measurement, and every measurement, open data."],
   [56.2, 61.0, "…en tu ciudad, en tiempo real.", "…in your city, in real time."],
@@ -139,7 +148,11 @@ const tx = k => T[LANG][k];
 const QR_ROWS = "11111110110011110111101111111,10000010101101001110101000001,10111010000110001011101011101,10111010110110110100001011101,10111010010100101011001011101,10000010011101011001101000001,11111110101010101010101111111,00000000111010011101100000000,10110111000011010011001001011,10111000110001110101111010001,01001111100111001010111000110,00001000011000001011110100001,01111111110010110100100001100,11001101101000101101001000111,01110110111001011101001100111,11001101110110101010000100010,00001010011100111010010111010,01100100001100101100100101110,10110110000101111100111000100,00011101000111100111010010100,11010110011001101111111111100,00000000101110011000100011111,11111110101010110111101011010,10000010111111110000100011001,10111010001110001010111110101,10111010100100000001110111010,10111010110000000110010000101,10000010010010110110110011010,11111110101100100111101001010".split(",");   // https://t.me/airegptcdmx_bot (QR versión 3, corrección M)
 
 /* ---------- formato ---------- */
-let FMT = Q.get("format") === "v" ? "v" : "h";
+/* formato: ?format=h|v lo fija; si no, se elige solo según la pantalla (vertical en el celular) y cambia al girar el teléfono */
+const FMT_FIXED = Q.get("format") === "v" || Q.get("format") === "h";
+let fmtManual = FMT_FIXED;
+const autoFmt = ()=> innerHeight > innerWidth*1.05 ? "v" : "h";
+let FMT = FMT_FIXED ? Q.get("format") : autoFmt();
 const W = () => FMT === "v" ? 1080 : 1920, H = () => FMT === "v" ? 1920 : 1080;
 
 /* ---------- azar determinista ---------- */
@@ -290,7 +303,8 @@ const KEYS = [   // t, posición, mira a      (el frente de SMAA mira a −X; el
   [32.2,[-.5, 3.27, -.32],   [-.11, 3.16, -.04]],     // láser (nunca a menos de ~40 cm)
   [34.8,[-.46, 3.25, -.2],   [-.12, 3.155, -.04]],
   [38.0,[-.43, 3.17, .4],    [-.09, 3.14, .045]],     // espiral de gas
-  [42.0,[-.5, 3.42, .36],    [-.09, 3.18, .02]],      // tarjeta
+  [41.0,[-.44, 3.03, .3],    [-.098, 3.162, 0]],      // micrófono (desde abajo, por donde entra el sonido)
+  [43.2,[-.5, 3.42, .36],    [-.09, 3.18, .02]],      // tarjeta
   [44.6,[-.78, 3.5, .58],    [-.09, 3.17, 0]],        // vista explosionada
   [47.0,[-.98, 3.42, -.55],  [-.09, 3.15, 0]],
   [49.6,[-1.05, 3.55, .35],  [-.09, 3.17, 0]],
@@ -311,7 +325,14 @@ function logLerp(k, i, u){       // posiciones en escala logarítmica respecto a
   const dec = v=>{ const L = v.length(); if(L < 1e-6) return v; const R = (Math.exp(L)-1)*.05; return v.multiplyScalar(R/L); };
   return dec(cr(enc(at(i-1)), enc(at(i)), enc(at(i+1)), enc(at(i+2)), u)).add(c);
 }
+/* cierre: toma de producto en el limbo (sin trípode), el combo girando despacio junto a AIreGPT y luego junto al QR */
+const PS = 61.6, PS_T = V(0, 3.21, 0);
+function productCam(){
+  const V9 = FMT === "v", d = V9 ? 2.9 : 2.2, dir = V(-.75, .16, .64).normalize();
+  return {p: PS_T.clone().add(dir.multiplyScalar(d)), q: PS_T.clone(), off: V9 ? [0, -.26] : [-.2, 0]};
+}
 function camAt(t){
+  if(t >= PS) return productCam();
   let i = 0; while(i < KEYS.length-2 && t > KEYS[i+1].t) i++;
   const u = clamp((t - KEYS[i].t)/(KEYS[i+1].t - KEYS[i].t));
   const p = logLerp("p", i, u), q = logLerp("q", i, u);
@@ -352,13 +373,13 @@ function updateScene(t){
   const u = t - D;                                        // reloj de SMAA
   /* luz: contraluz y luego la principal; el combo sale de la oscuridad cuando lo toca la onda */
   const lightOn = sm(seg(t, 9.4, 13.2)), backOn = sm(seg(t, 8.0, 11.5));
-  const rv = sm(seg(t, 53.5, 61.5));                     // se abre la toma (lenta, 8 s)
-  hemi.intensity = .06 + .5*lightOn + .35*rv; key.intensity = .95*lightOn*(1 - .7*rv); rim.intensity = (.25 + 1.0*backOn)*(1 - .6*rv);   // de noche en la ciudad, menos luz de estudio
+  const rv0 = sm(seg(t, 53.5, 61.5)), rv = t >= PS ? 0 : rv0;   // se abre la toma (lenta, 8 s); en la toma de producto vuelve la luz de estudio
+  hemi.intensity = .06 + .5*lightOn + .35*rv; key.intensity = .95*lightOn*(1 - .7*rv); rim.intensity = (.25 + 1.0*backOn)*(1 - .6*rv)*(t >= PS ? 1.3 : 1);   // de noche en la ciudad, menos luz de estudio
   smaaSpot.intensity = .15 + 1.4*lightOn*(1 - .5*rv);
 
   /* final: con Mapbox (?map=1) el piso del estudio se desvanece y aparece la ciudad real; sin mapa, todo sigue en el limbo */
   limboFloor.material.opacity = 1 - (USE_MAP ? rv : 0); contact.material.opacity = 1 - (USE_MAP ? .6*rv : 0);
-  if(USE_MAP && map) $("map").style.opacity = rv.toFixed(3);
+  if(USE_MAP && map) $("map").style.opacity = (rv0*(1 - seg(t, 60.9, PS))).toFixed(3);
 
   /* carcasas translúcidas: primero CHAAK, panel, batería y trípode; luego la carcasa de SMAA; foco en la pieza que se explica */
   const out = 1 - sm(seg(t, 50.6, 53.4));                // se vuelve sólida al salir la cámara
@@ -367,7 +388,7 @@ function updateScene(t){
   const chHead = win(t, 13.6, 18.2, .6);
   const ex = sm(seg(t, 44.8, 46.8)) * (1 - eio(seg(t, 48.8, 49.7)));   // vista explosionada; se cierra con un «clic»
   const pmF = sm(seg(u, 22.8, 25.4)) * (1 - sm(seg(u, 27.4, 29.8)));
-  const fPM = win(u, 22.0, 27.6, 1.0), fGas = win(u, 27.2, 32.6, 1.0), fPcb = win(u, 31.8, 36.4, 1.0), anyF = Math.max(fPM, fGas, fPcb);
+  const fPM = win(u, 22.0, 27.6, 1.0), fGas = win(u, 27.2, 31.8, 1.0), fMic = win(u, 31.4, 34.6, .8), fPcb = win(u, 34.0, 36.6, .8), anyF = Math.max(fPM, fGas, fMic, fPcb);
   for(const k in NODE){
     const m = NODE[k].material; let o = 1;
     if(k === "smaa_top" || k === "smaa_bottom") o = 1 - .88*inside*(1 - .45*ex);
@@ -381,7 +402,7 @@ function updateScene(t){
     let ap = 1;
     if(APPEAR[k] !== undefined){ ap = sm(seg(t, APPEAR[k], APPEAR[k] + .9)); o *= ap; }          // la pieza se materializa
     if(k.startsWith("smaa_in_") && k !== "smaa_in_switches_led"){
-      const foc = k === "smaa_in_pm25" ? fPM : (k === "smaa_in_gases" ? fGas : (k === "smaa_in_tarjeta" ? fPcb : 0));
+      const foc = k === "smaa_in_pm25" ? fPM : (k === "smaa_in_gases" ? fGas : (k === "smaa_in_tarjeta" ? fPcb : (k === "smaa_in_ruido" ? fMic : 0)));
       o *= 1 - .55*anyF*(1 - foc);                         // las demás piezas se atenúan
       const scan = APPEAR[k] !== undefined ? win(t, APPEAR[k], APPEAR[k] + 1.8, .4)*.8 : 0, e = Math.max(foc, scan);
       if(m.emissive) m.emissive.setRGB(.05*e, .12*e, .42*e);
@@ -469,7 +490,7 @@ function updateScene(t){
   AIR.done();
 
   /* gases: el aire sube por debajo de cada barril en espiral hasta el electrodo; ahí destella y nace la señal */
-  const gasOn = win(u, 26.8, 33.4, .8);
+  const gasOn = win(u, 26.8, 31.9, .8);
   for(let i=0;i<GAS.n;i++){
     const c = i < GAS.n/2 ? P.gasA : P.gasB, R = rng(7000 + i), ph = R(), s = ((u*.32 + ph) % 1 + 1) % 1, a0 = R()*Math.PI*2;
     const y = lerp(c.y - .07, c.y + .012, Math.pow(s, .9)), r = lerp(.032, .0015, Math.pow(s, .75)), ang = a0 + s*Math.PI*7;
@@ -477,7 +498,7 @@ function updateScene(t){
     GAS.set(i, c.x + Math.cos(ang)*r, y, c.z + Math.sin(ang)*r, .0016*(1 + 2.2*end), lerp(.25, 1, end), lerp(1, 1, end), lerp(.65, .9, end), gasOn*(.25 + .75*s));
   }
   GAS.done();
-  const gas = gasOn, pcbOn = ease(seg(u, 31.6, 33));
+  const gas = gasOn, pcbOn = ease(seg(u, 34.0, 35.0));
   let gi = 0;
   for(const [c, ph] of [[P.gasA, 0], [P.gasB, 1.7]]){
     for(let k=0;k<12;k++){ const a = k/12*Math.PI*2 + t*1.5 + ph, rr = .012 + .004*Math.sin(t*3 + k);
@@ -488,7 +509,7 @@ function updateScene(t){
   GLOW.done();
 
   /* los datos suben del combo sobre la ciudad, hacia AIreGPT */
-  const sh = eio(seg(t, 57.0, 66.0)), sOn = seg(t, 56.6, 57.8) * (1 - ease(seg(t, 69, 71)));
+  const sh = eio(seg(t, 57.0, 66.0)), sOn = seg(t, 56.6, 57.8) * (1 - seg(t, 60.9, PS));
   for(let i=0;i<STREAM.n;i++){
     const s = i/(STREAM.n-1), y = P.pcb.y + Math.pow(s, 2.1)*26, rr = .008 + .9*Math.pow(s, 1.5), ang = s*28 - t*3.2 + (i%3)*2.094;
     const vis = s <= sh ? 1 : 0, nearH = Math.exp(-Math.pow((sh - s)*25, 2)), pkt = (Math.sin(s*90 - t*14) > .93) ? 1 : 0;
@@ -596,7 +617,7 @@ const READ_EN = {HR:"RH", LLUVIA:"RAIN", VIENTO:"WIND"};
 const JSON_LINES = ['GET /v1/stations/SMAA-01/latest', '', '{', '  "station": "SMAA-01 + CHAAK-01",', '  "pm25": 38,  "pm10": 64,', '  "co_ppm": 1.6,  "o3_ppb": 21,', '  "temp_c": 14.2,  "rh": 88,', '  "rain_mmh": 4.2,  "wind_ms": 3.1,', '  "noise_db": 63,', '  "aqi": "regular"', '}'];
 function drawPhone(t, w, h){        // AIreGPT en Telegram: pregunta → tarjeta de aire → push → alerta de lluvia (tiempo local t = reel − 20)
   const k = ease(seg(t, 42.4, 43.6)) * (1 - ease(seg(t, 52.6, 53.6))); if(k <= 0) return;
-  const ph = FMT === "v" ? h*.68 : h*.8, pw = ph*.5, cx = w*.5, cy = h*(FMT === "v" ? .46 : .45) + (1-k)*h*.25;
+  const ph = FMT === "v" ? h*.52 : h*.8, pw = ph*.5, cx = w*(FMT === "v" ? .5 : .34), cy = h*(FMT === "v" ? .32 : .45) + (1-k)*h*.25;
   const x = cx - pw/2, y = cy - ph/2, sc = ph/880, P = "Poppins,Inter,system-ui,sans-serif", M = '"Roboto Mono","JetBrains Mono",monospace';
   const PF = (wt, s, f=P) => `${wt} ${Math.round(s*sc)}px ${f}`;
   const sh = (t > 47.4 && t < 48.0) ? Math.sin((t - 47.4)*60)*6*sc*(1 - (t - 47.4)/.6) : 0;
@@ -707,12 +728,33 @@ function components(t, V9, w, h){        // ensamble: lista de piezas que se van
       g.globalAlpha = k*.9; g.strokeStyle = "rgba(92,242,176,.85)"; g.lineWidth = 2; g.beginPath(); g.moveTo(px + 20, ly); g.lineTo(x, y); g.stroke(); g.fillStyle = "#5cf2b0"; g.beginPath(); g.arc(x, y, 6, 0, 7); g.fill(); } }
   g.restore();
 }
+const MIC_P = V(-.098, SMAA_Y - .084, .003);
+function soundWaves(u, w, h){             // ondas de sonido que llegan al micrófono desde abajo
+  const k = win(u, 31.6, 34.4, .5); if(k <= 0) return;
+  const q = MIC_P.clone().project(cam); if(q.z > 1) return;
+  const x = (q.x + 1)/2*w, y = (1 - q.y)/2*h;
+  g.save(); g.lineWidth = 3;
+  for(let i=0;i<6;i++){ const ph = ((u*.9 + i/6) % 1), r = 18 + (1 - ph)*Math.min(w, h)*.32;
+    g.strokeStyle = `rgba(255,216,77,${k*ph*.75})`; g.beginPath(); g.arc(x, y, r, Math.PI*.12, Math.PI*.88); g.stroke(); }
+  g.restore();
+}
+function dataToPhone(t, w, h, px, py){    // cierre: un hilo de datos sale de SMAA hacia el teléfono antes de cada mensaje
+  if(t < PS) return;
+  const q = V(-.1, SMAA_Y - .02, 0).applyMatrix4(COMBO.matrixWorld).project(cam); if(q.z > 1) return;
+  const sx = (q.x + 1)/2*w, sy = (1 - q.y)/2*h;
+  g.save();
+  for(const tm of [63.3, 65.1, 67.3, 69.3]){ const a = t - (tm - 1.0); if(a < 0 || a > 1.25) continue;
+    for(let i=0;i<26;i++){ const e = clamp(a - i*.018), s = ease(clamp(e/1)); if(e <= 0 || e >= 1) continue;
+      const mx = (sx + px)/2, my = Math.min(sy, py) - h*.12, x = (1-s)*(1-s)*sx + 2*(1-s)*s*mx + s*s*px, y = (1-s)*(1-s)*sy + 2*(1-s)*s*my + s*s*py;
+      g.globalAlpha = (1 - i/26)*(1 - seg(a, 1.0, 1.25)); g.fillStyle = i < 3 ? "#ffffff" : "#7cc4ff"; g.beginPath(); g.arc(x, y, (i < 3 ? 6 : 4)*(1 - i/40), 0, 7); g.fill(); } }
+  g.restore();
+}
 function bigTrio(t, a, b, items, yTop, V9, w, h){   // tres cifras grandes en columnas
   const k = win(t, a, b, .6); if(k <= 0) return;
-  const cw = (V9 ? w*.9 : w*.66)/3, x0 = (w - cw*3)/2;
+  const n = items.length, cw = (V9 ? w*.94 : w*(n > 3 ? .8 : .66))/n, x0 = (w - cw*n)/2, fz = n > 3 && V9 ? .78 : 1;
   g.save(); g.textAlign = "center"; g.textBaseline = "top";
   items.forEach(([num, unit, lab], i)=>{ const a2 = sm(seg(t, a + i*.35, a + i*.35 + .7)), cx = x0 + cw*(i + .5); g.globalAlpha = k*a2;
-    g.font = F(900, V9 ? 96 : 104); g.fillStyle = "#fff"; g.shadowColor = "rgba(32,70,242,.8)"; g.shadowBlur = 28; g.fillText(num, cx, yTop + (1 - a2)*16); g.shadowBlur = 0;
+    g.font = F(900, (V9 ? 96 : 104)*fz); g.fillStyle = "#fff"; g.shadowColor = "rgba(32,70,242,.8)"; g.shadowBlur = 28; g.fillText(num, cx, yTop + (1 - a2)*16); g.shadowBlur = 0;
     g.font = F(600, V9 ? 26 : 24, "mono"); g.fillStyle = "#9FB2FF"; g.fillText(unit, cx, yTop + (V9 ? 108 : 116));
     g.font = F(700, V9 ? 24 : 22, "mono"); g.fillStyle = "rgba(199,210,255,.8)"; g.fillText(lab, cx, yTop + (V9 ? 146 : 152));
     if(i){ g.fillStyle = "rgba(159,178,255,.25)"; g.fillRect(x0 + cw*i, yTop + 10, 1.5, 160); } });
@@ -745,28 +787,42 @@ function drawHUD(t){
   g.clearRect(0, 0, w, h);
   const vg = g.createRadialGradient(w/2, h/2, Math.min(w,h)*.35, w/2, h/2, Math.max(w,h)*.75); vg.addColorStop(0, "rgba(0,0,0,0)"); vg.addColorStop(1, "rgba(0,2,10,.55)"); g.fillStyle = vg; g.fillRect(0, 0, w, h);
 
+  { const dip = t < PS ? ease(seg(t, 60.8, PS)) : 1 - ease(seg(t, PS, 62.5));   // fundido corto a oscuro para pasar a la toma de producto
+    if(dip > 0){ g.fillStyle = `rgba(1,6,24,${.92*dip})`; g.fillRect(0, 0, w, h); } }
   if(USE_MAP) label(t, 56.0, 61.0, tx("place"), "19.4149 N · 99.1672 W", V9, w, h);
   chaakHead(t, V9, w, h);
   label(t, 18.6, 23.4, tx("wake"), tx("wakeSub"), V9, w, h);
   components(t, V9, w, h);
   bigTrio(t, 49.9, 53.2, [["12", tx("c1"), tx("c1l")], ["2", tx("c2"), "SMAA + CHAAK"], ["1 min", tx("c3"), tx("c3l")]], V9 ? h*.6 : h*.6, V9, w, h);
-  bigTrio(t, 57.4, 62.2, [["38", "µg/m³", tx("r1")], ["21", "ppb", tx("r2")], ["4.2", "mm/h", tx("r3")]], V9 ? h*.17 : h*.17, V9, w, h);
+  bigTrio(t, 57.4, 61.6, [["38", "µg/m³", tx("r1")], ["21", "ppb", tx("r2")], ["63", "dB(A)", tx("r4")], ["4.2", "mm/h", tx("r3")]], V9 ? h*.17 : h*.17, V9, w, h);
 
   const bwX = V9 ? w/2 : w*.06, bwY = V9 ? h*.09 : h*.12, bwS = V9 ? 120 : 132, al = V9 ? "center" : "left";
   leader(u, 22.6, 27.2, V(-.122, SMAA_Y - .0915, -.046), tx("lPM"), V9, w, h);
-  leader(u, 27.6, 32.4, V(-.089, SMAA_Y - .095, .0535), tx("lGas"), V9, w, h);
-  leader(u, 32.2, 36.4, V(-.09, SMAA_Y - .058, -.02), tx("lPcb"), V9, w, h);
+  leader(u, 27.6, 31.6, V(-.089, SMAA_Y - .095, .0535), tx("lGas"), V9, w, h);
+  leader(u, 31.8, 34.4, MIC_P, tx("lMic"), V9, w, h);
+  leader(u, 34.2, 36.5, V(-.09, SMAA_Y - .058, -.02), tx("lPcb"), V9, w, h);
+  soundWaves(u, w, h);
   bigWord(u, 22.4, 27.0, tx("physics"), bwX, bwY, bwS, al);
-  bigWord(u, 27.4, 32.0, tx("chem"), bwX, bwY, bwS, al);
+  bigWord(u, 27.4, 31.4, tx("chem"), bwX, bwY, bwS, al);
+  bigWord(u, 31.8, 34.4, tx("acu"), bwX, bwY, bwS, al);
   bigWord(t, 52.8, 57.2, tx("data"), bwX, bwY, bwS, al);
 
   const pw = V9 ? w*.86 : w*.38, px = V9 ? (w - pw)/2 : w*.585, py = V9 ? h*.58 : h*.14, phh = V9 ? 340 : 320;
   const k1 = win(u, 22.6, 27.2, .5);
   if(k1 > 0){ panel(px, py, pw, phh, k1, tx("pd"), tx("pdSub")); scope(px + 24, py + 90, pw - 48, phh - 114, k1, tt=> spikeAt(tt)*.42, t, "#ff5a5a", 2.2); }
-  const k2 = win(u, 27.6, 32.4, .5);
+  const k2 = win(u, 27.6, 31.6, .5);
   if(k2 > 0){ panel(px, py, pw, phh + 90, k2, `${tx("el1")}  ·  ${tx("el2")}`, tx("elSub"));
     const sig1 = tt=> .25 + .45*ease(seg(tt - D, 27.6, 30)) + .04*Math.sin(tt*9) + .03*Math.sin(tt*23 + 1), sig2 = tt=> .12 + .22*ease(seg(tt - D, 28, 30.4)) + .03*Math.sin(tt*7 + 2) + .02*Math.sin(tt*31);
     const sh2 = (phh + 90 - 114)/2 - 6; scope(px + 24, py + 90, pw - 48, sh2, k2, sig1, t, "#5cf2b0", 3); scope(px + 24, py + 90 + sh2 + 12, pw - 48, sh2, k2, sig2, t, "#7cc4ff", 3); }
+  const k3 = win(u, 31.8, 34.4, .5);
+  if(k3 > 0){ panel(px, py, pw, phh, k3, tx("mic"), tx("micSub"));      // micrófono: forma de onda y nivel que sube a 63 dB(A)
+    const lv = 40 + 23*ease(seg(u, 31.9, 33.2)) + .8*Math.sin(t*7), sw = (pw - 48)*.62;
+    scope(px + 24, py + 90, sw, phh - 114, k3, tt=> .32*Math.sin(tt*41)*(.6 + .4*Math.sin(tt*3.1)) + .12*Math.sin(tt*97 + 1) + .5, t, "#ffd84d", .6);
+    g.save(); g.globalAlpha = k3; g.textAlign = "right"; g.textBaseline = "top"; g.fillStyle = "#fff"; g.font = F(900, V9 ? 96 : 88);
+    g.fillText(Math.round(lv), px + pw - 26, py + 96); g.font = F(600, V9 ? 26 : 24, "mono"); g.fillStyle = "#ffd84d"; g.fillText("dB(A)", px + pw - 28, py + (V9 ? 200 : 190));
+    const bx = px + 24 + sw + 22, bw2 = px + pw - 26 - bx, by = py + phh - 40;
+    for(let i=0;i<14;i++){ const on = i/14 < (lv - 30)/50; g.fillStyle = on ? (i > 10 ? "#ff7e5f" : i > 7 ? "#ffd84d" : "#5cf2b0") : "rgba(159,178,255,.15)"; g.fillRect(bx + i*bw2/14, by, bw2/14 - 3, 14); }
+    g.restore(); }
   const k4 = win(t, 53.0, 57.0, .5);
   if(k4 > 0){ const ph4 = 100 + JSON_LINES.length*38; panel(px, py, pw, ph4, k4, tx("api"), null);
     g.save(); g.globalAlpha = k4; g.font = F(500, V9 ? 25 : 24, "mono"); g.textAlign = "left"; g.textBaseline = "top";
@@ -776,12 +832,15 @@ function drawHUD(t){
       if(n > 0 && n < l.length && Math.floor(t*4)%2) g.fillRect(px + 26 + g.measureText(s).width + 2, py + 68 + i*38, 12, 24); });
     g.restore(); }
 
+  dataToPhone(t, w, h, w*(V9 ? .5 : .34), h*(V9 ? .32 : .45));
   drawPhone(t - 20.0, w, h);
 
   const ue = t - 23.4, end = ease(seg(ue, 50.0, 51.2));
   if(end > 0){
-    g.save(); g.globalAlpha = end; g.fillStyle = "rgba(0,3,14,.94)"; g.fillRect(0, 0, w, h);
-    const S = Math.min(w, h)*(V9 ? .22 : .15), cx = w/2, sx = cx - logoDX(S), cy = h*(V9 ? .3 : .25);
+    g.save(); g.globalAlpha = end;
+    const sh = V9 ? g.createLinearGradient(0, 0, 0, h) : g.createLinearGradient(0, 0, w, 0);   // se oscurece solo del lado del texto; el combo sigue a la vista
+    sh.addColorStop(0, "rgba(0,3,14,.9)"); sh.addColorStop(V9 ? .5 : .5, "rgba(0,3,14,.82)"); sh.addColorStop(V9 ? .62 : .68, "rgba(0,3,14,0)"); g.fillStyle = sh; g.fillRect(0, 0, w, h);
+    const S = Math.min(w, h)*(V9 ? .22 : .13), cx = w*(V9 ? .5 : .34), sx = cx - logoDX(S), cy = h*(V9 ? .12 : .22);
     g.fillStyle = "#000"; g.fillRect(sx - S/2, cy - S*LOGO_H/2, S, S*LOGO_H); g.strokeStyle = "rgba(159,178,255,.4)"; g.lineWidth = 2; g.strokeRect(sx - S/2, cy - S*LOGO_H/2, S, S*LOGO_H);
     const dr = eio(seg(ue, 50.4, 51.8)); g.beginPath(); for(let i=0;i<=80;i++){ const uu = i/80*dr, [x,y] = logoCurve(sx, cy, S, uu); i ? g.lineTo(x,y) : g.moveTo(x,y); }
     g.strokeStyle = "#fff"; g.lineWidth = S*.095; g.lineCap = "butt"; g.shadowColor = "rgba(120,160,255,.9)"; g.shadowBlur = 16; g.stroke(); g.shadowBlur = 0;
@@ -793,11 +852,11 @@ function drawHUD(t){
     g.globalAlpha = end*l2; g.fillStyle = "#9FB2FF"; g.fillText(tx("tag2"), cx, ty + fs*1.2 + (1-l2)*14);
     g.globalAlpha = end*l3; g.font = F(500, V9 ? 30 : 28); g.fillStyle = "rgba(199,210,255,.85)"; g.fillText(tx("tag3"), cx, ty + fs*2.6);
     /* QR al bot de AIreGPT en Telegram */
-    if(lq > 0){ const qs = V9 ? 300 : 180, qy = ty + fs*2.6 + (V9 ? 90 : 62) + (1 - lq)*14, n = QR_ROWS.length, pad = qs*.07, cell = (qs - 2*pad)/n, qx = cx - qs/2;
+    if(lq > 0){ const qs = V9 ? 240 : 180, qy = ty + fs*2.6 + (V9 ? 90 : 62) + (1 - lq)*14, n = QR_ROWS.length, pad = qs*.07, cell = (qs - 2*pad)/n, qx = cx - qs/2;
       g.globalAlpha = end*lq; g.shadowColor = "rgba(0,242,254,.45)"; g.shadowBlur = 30; rr(qx, qy, qs, qs, 14); g.fillStyle = "#fff"; g.fill(); g.shadowBlur = 0;
       g.fillStyle = "#001766"; for(let r=0;r<n;r++) for(let c=0;c<n;c++) if(QR_ROWS[r][c] === "1") g.fillRect(Math.floor(qx + pad + c*cell), Math.floor(qy + pad + r*cell), Math.ceil(cell), Math.ceil(cell));
       g.font = F(700, V9 ? 26 : 21, "mono"); g.fillStyle = "#9FB2FF"; g.textAlign = "center"; g.textBaseline = "top"; g.fillText(tx("qrL"), cx, qy + qs + (V9 ? 22 : 16)); }
-    g.font = F(700, V9 ? 26 : 22, "mono"); g.fillStyle = "rgba(159,178,255,.75)"; g.fillText("smability.io  ·  AIreGPT", cx, h*(V9 ? .86 : .9));
+    g.font = F(700, V9 ? 26 : 22, "mono"); g.fillStyle = "rgba(159,178,255,.75)"; g.fillText("smability.io  ·  AIreGPT", cx, h*(V9 ? .955 : .9));
     g.restore();
   }
 
@@ -866,9 +925,12 @@ if(MAP_MODE){
 /* ================= RENDER ================= */
 function render(t){
   t = clamp(t, 0, CONFIG.duration);
-  const c = camAt(t); cam.position.copy(c.p); cam.lookAt(c.q); cam.updateMatrixWorld();
-  if(USE_MAP){ if(t >= MAP_T0){ syncMap(); mapParked = false; } else if(!mapParked && mapOK){ const k = camAt(MAP_T0); syncMap(k.p, k.q); mapParked = true; } }
-  $("map").style.visibility = USE_MAP && t >= MAP_T0 ? "visible" : "hidden";
+  const c = camAt(t); cam.position.copy(c.p); cam.lookAt(c.q);
+  if(c.off){ const w = W(), h = H(); cam.setViewOffset(w, h, c.off[0]*w, c.off[1]*h, w, h); } else if(cam.view && cam.view.enabled) cam.clearViewOffset();
+  cam.updateMatrixWorld();
+  const prod = t >= PS; tripod.visible = !prod; COMBO.rotation.y = prod ? -.35 + (t - PS)*.045 : 0;
+  if(USE_MAP){ if(t >= MAP_T0 && t < PS){ syncMap(); mapParked = false; } else if(!mapParked && mapOK){ const k = camAt(MAP_T0); syncMap(k.p, k.q); mapParked = true; } }
+  $("map").style.visibility = USE_MAP && t >= MAP_T0 && t < PS ? "visible" : "hidden";
   updateScene(t);
   renderer.render(scene, cam);
   drawHUD(t);
@@ -885,7 +947,8 @@ function fit(){
   $("bFmt").textContent = FMT === "v" ? "9:16" : "16:9"; $("bLang").textContent = LANG.toUpperCase();
   render(cur);
 }
-addEventListener("resize", fit);
+addEventListener("resize", ()=>{ if(!fmtManual && !RENDER_MODE) FMT = autoFmt(); fit(); });
+addEventListener("orientationchange", ()=> setTimeout(()=>{ if(!fmtManual) FMT = autoFmt(); fit(); }, 250));
 
 /* ================= REPRODUCCIÓN ================= */
 let cur = clamp(+(Q.get("t") || 0) || 0, 0, CONFIG.duration), playing = false, last = 0;
@@ -928,14 +991,20 @@ function loop(now){
   $("scrub").value = cur; $("tOut").textContent = `${fmtT(cur)} / ${fmtT(CONFIG.duration)}`;
   if(!RENDER_MODE) requestAnimationFrame(loop);
 }
-function play(){ if(cur >= CONFIG.duration) cur = 0; setPlaying(true); }
+let unlocked = false;
+function unlockAudio(){ if(unlocked) return; unlocked = true;     // iOS/Android solo dejan sonar audio que arrancó dentro de un toque
+  for(const k in MUSIC){ const m = MUSIC[k]; if(k === curKey()) continue; m.muted = true; const pr = m.play(); if(pr) pr.then(()=>{ m.pause(); m.muted = false; }).catch(()=>{ m.muted = false; }); } }
+function play(){ if(cur >= CONFIG.duration) cur = 0;
+  const m = MUSIC[curKey()]; if(m && m.src && !muted){ try{ m.currentTime = cur; }catch(_){} m.play().catch(()=>{}); }   // arranca dentro del toque
+  unlockAudio(); setPlaying(true); }
 $("play").onclick = play;
 $("bPlay").onclick = ()=>{ playing ? setPlaying(false) : play(); };
 $("bLang").onclick = ()=>{ LANG = LANG === "es" ? "en" : "es"; document.documentElement.lang = LANG; fit(); };
-$("bFmt").onclick = ()=>{ FMT = FMT === "v" ? "h" : "v"; fit(); };
+$("bFmt").onclick = ()=>{ fmtManual = true; FMT = FMT === "v" ? "h" : "v"; fit(); };
 $("bSnd").onclick = ()=> setMute(!muted); setMute(muted);
 $("bTrk").onclick = ()=> setTrack(track === "neon" ? "synth" : "neon"); setTrack(track);
 $("bVoz").onclick = ()=> setVoz(!voz); setVoz(voz);
+if(!(document.documentElement.requestFullscreen || document.documentElement.webkitRequestFullscreen)) document.body.classList.add("nofs");
 $("bFs").onclick = ()=>{ document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.(); };
 $("scrub").oninput = e=>{ cur = +e.target.value; $("play").hidden = true; };
 addEventListener("keydown", e=>{ if(e.key === " "){ e.preventDefault(); $("bPlay").click(); } else if(e.key === "l" || e.key === "L") $("bLang").click(); else if(e.key === "f" || e.key === "F") $("bFs").click(); else if(e.key === "m" || e.key === "M") $("bSnd").click(); else if(e.key === "t" || e.key === "T") $("bTrk").click(); else if(e.key === "v" || e.key === "V") $("bVoz").click(); else if(e.key === "ArrowRight") cur = clamp(cur + 2, 0, CONFIG.duration); else if(e.key === "ArrowLeft") cur = clamp(cur - 2, 0, CONFIG.duration); poke(); });

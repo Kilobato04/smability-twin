@@ -51,3 +51,8 @@ y lecturas → los datos suben a AIreGPT → cierre.
 - v13 (27 nov): voz en off en español (13 frases) mezclada con cada pista; botón VOZ.
 - v13b (27 nov): nueva toma de «…y Smaa despierta…».
 - v14 (27 nov): el cierre se queda en pantalla al terminar (sin fundido a negro) con un QR al bot de AIreGPT en Telegram (t.me/airegptcdmx_bot).
+- v15 (28 nov): ruido en SMAA (momento «acústica» en el interior con el micrófono y medidor dB(A), 4.ª cifra «63 dB(A) ruido» y chip en
+  AIreGPT); cierre con toma de producto: el combo completo sin trípode girando despacio junto a AIreGPT y luego junto al QR, con datos
+  que viajan de SMAA al teléfono; responsivo: en el celular elige solo el formato vertical y cambia al girar, controles más grandes
+  en dos renglones y audio que arranca con el primer toque (iOS/Android). Versión visible en la barra: «v15».
+  Pendiente: frase 14 de voz («…y un micrófono escucha la ciudad.», entra en 40.0 s, máx. ~2.4 s).
