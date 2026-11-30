@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Smability · Reel intro · De la física y la química a tu mano</title>
-<meta name="description" content="Reel intro de 60 s: el combo CHAAK + SMAA despierta, respira el aire y lo convierte en datos que llegan a AIreGPT. Subtítulos en español e inglés.">
+<meta name="description" content="Reel intro de 60 s: el combo CHAAK + SMAA lee el clima, respira el aire y lo convierte en datos que llegan a AIreGPT. Subtítulos en español e inglés.">
 <meta name="theme-color" content="#000510">
 <link rel="icon" href="../favicon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -55,7 +55,7 @@ body.render #ctl,body.render #play,body.render #load{display:none!important}
   <button id="bVoz" type="button" aria-label="Voz en off" aria-pressed="true">VOZ</button>
   <button id="bFs" type="button" aria-label="Pantalla completa">⛶</button>
   <span class="t" id="tOut">0:00 / 1:18</span>
-  <span class="t" id="ver" title="versión del reel" style="min-width:0;opacity:.55">v18</span>
+  <span class="t" id="ver" title="versión del reel" style="min-width:0;opacity:.55">v19</span>
   <input id="scrub" type="range" min="0" max="78" step="0.02" value="0" aria-label="Posición">
 </div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -65,7 +65,7 @@ body.render #ctl,body.render #play,body.render #load{display:none!important}
    Smability · Reel intro (60 s, una sola toma, 16:9 y 9:16, subtítulos ES/EN) · v5
    1. Sintonía de TV de los 90: la onda se vuelve la «S» del logo. «La naturaleza habla en ondas…»
    2. Limbo azul profundo: la onda viaja en la oscuridad y «enciende» el combo CHAAK + SMAA en su trípode. «El aire no se ve…»
-   3. Giro alrededor del combo; SMAA despierta. Dentro de SMAA, a distancia media y con foco por pieza:
+   3. Giro alrededor del combo; SMAA respira el aire (siempre encendido). Dentro de SMAA, a distancia media y con foco por pieza:
       láser (física) → espiral de gas hacia los barriles (química) → pulsos → mediciones → API.
    4. La cámara se abre: el piso del estudio se vuelve una azotea, la ciudad se enciende y llueve; los datos suben a AIreGPT. Cierre.
    Todo se dibuja en función de t (render(t) es determinista): se puede adelantar, pausar y exportar cuadro a cuadro.
@@ -133,8 +133,8 @@ const SUBS = [
   [1.2, 6.5, "La naturaleza habla en ondas. Nosotros la traducimos.", "Nature speaks in waves. We translate it."],
   [8.2, 12.4, "El aire no se ve. Pero se puede entender.", "You can't see the air. But you can understand it."],
   [13.4, 17.6, "CHAAK lee el viento, la lluvia y el sol…", "CHAAK reads the wind, the rain and the sun…"],
-  [18.2, 21.8, "…y SMAA despierta…", "…and SMAA wakes up…"],
-  [22.0, 25.2, "…para respirar el aire.", "…to breathe the air."],
+  [18.2, 21.8, "…y SMAA, a su lado, respira el aire…", "…and SMAA, right beside it, breathes the air…"],
+  [22.0, 24.6, "…minuto a minuto.", "…minute by minute."],
   [25.6, 29.8, "Por dentro, cada pieza tiene una función.", "Inside, every part has a job."],
   [30.6, 35.2, "Un láser cuenta cada partícula que cruza su paso.", "A laser counts every particle that crosses its beam."],
   [35.6, 39.9, "Los gases entran a los electrodos, reaccionan y se vuelven corriente.", "Gases flow into the electrodes, react and become current."],
@@ -428,9 +428,14 @@ function updateScene(t){
   if(NODE.smaa_in_switches_led) NODE.smaa_in_switches_led.material.emissiveIntensity = 3.5*flick*wake;
   ledLight.intensity = .35*flick*wake;
   /* anillos: 2 en CHAAK cuando lo toca la onda, 2 en SMAA cuando despierta */
-  pings.forEach((m,i)=>{ const isC = i < 2, t0 = isC ? 13.5 + i*.6 : (t > 40 ? 49.7 + (i-2)*.35 : 18.6 + (i-2)*.6), a = seg(t, t0, t0 + 1.8);
+  pings.forEach((m,i)=>{ const isC = i < 2, t0 = isC ? 13.5 + i*.6 : (t > 40 ? 49.7 + (i-2)*.35 : 18.6 + (i-2)*.6), a = seg(t, t0, t0 + 1.8), keep = !isC && t > 40;
     if(isC) m.position.set(0, CHAAK_Y + .8, 0); else m.position.set(-.08, SMAA_Y - .12, 0);
-    const r = (isC ? .08 : .12) + a*(isC ? .55 : (t > 40 ? .22 : .7)); m.scale.set(r,r,r); m.material.opacity = (a > 0 && a < 1) ? (1-a)*.6 : 0; });
+    const r = (isC ? .08 : .12) + a*(isC ? .55 : (t > 40 ? .22 : .7)); m.scale.set(r,r,r); m.material.opacity = keep && a > 0 && a < 1 ? (1-a)*.6 : 0; });
+  /* CHAAK y SMAA siempre están en línea: en lugar de «encenderse», CHAAK late suave cuando lo toca la onda y SMAA «inhala» (brillo lento) */
+  { const cp = win(t, 13.3, 15.6, .8)*(.5 + .5*Math.sin((t - 13.3)*3.2)), br = win(t, 18.3, 22.6, 1.0)*(.5 - .5*Math.cos((t - 18.3)*2.4));
+    for(const k in NODE){ const m = NODE[k].material; if(!m.emissive) continue;
+      if(k === "smaa_top" || k === "smaa_bottom") m.emissive.setRGB(.03*br, .07*br, .22*br);
+      else if(/sensorsolido/.test(k) && t < 13.6) m.emissive.setRGB(.03*cp, .08*cp, .25*cp); } }
 
   /* láser y su luz */
   const las = ease(seg(u, 21.8, 22.8)) * (1 - ease(seg(u, 31.5, 33)));
@@ -496,7 +501,7 @@ function updateScene(t){
   HAZE.done();
 
   /* el aire que entra al PM2.5: toma → láser (destello) → ventilador → túnel */
-  const breathe = seg(t, 20.6, 23.5), airOn = breathe * (1 - ease(seg(u, 33, 36)));
+  const breathe = sm(seg(t, 18.8, 22.4)), airOn = breathe * (1 - ease(seg(u, 33, 36)));
   for(let i=0;i<AIRN;i++){
     const s = AIR_SEED[i], q = airPos(i, t), p = q.p;
     let sz = s.sz*(q.zone === 0 ? lerp(.012, .0016, ease(q.u/.66)) : .0011), r = .65, gg = .8, b = 1, a = .9;

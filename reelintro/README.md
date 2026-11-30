@@ -67,3 +67,5 @@ y lecturas → los datos suben a AIreGPT → cierre.
   con el mismo encuadre de Reforma con que termina la revelación; onda del cierre más suave y discreta; foco de las piezas de SMAA
   sin saltos (las demás piezas se atenúan de forma continua) y sin parpadeo (orden de dibujo fijo); el combo se mantiene sólido
   hasta el cierre.
+- v19 (29 nov): «…y SMAA despierta… …para respirar el aire.» cambia a «…y SMAA, a su lado, respira el aire… …minuto a minuto.»
+  (voz y subtítulos); sin anillos de «encendido» en CHAAK y SMAA (siempre están en línea): CHAAK late suave y SMAA «inhala».
