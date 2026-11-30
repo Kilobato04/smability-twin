@@ -13,3 +13,10 @@ Página: `/cerremoselciclo/` (mismo sitio de Netlify que el gemelo y los reels).
   y Ciudad de Guatemala con 15 nodos EPIC (ubicación preliminar, más hacia el norte), 5 en operación y la U. Rafael Landívar.
   Si Mapbox no carga, se muestra un esquema con los mismos nodos. Las coordenadas están en `NODES` dentro de `index.html`.
 - Logos en blanco en `img/` (EPIC, IBERO, Landívar vienen de capturas; se pueden cambiar por los oficiales con el mismo nombre).
+
+## Cambios 30 nov (cierre del día)
+- Letra mínima más grande para pantalla compartida (webinar).
+- Al terminar el reel intro (v22), la presentación pasa sola a la portada después de 3.5 s.
+- ¿Preguntas?: QR del bot y de los WhatsApp de Horacio y Octavio.
+- Indicador del ciclo junto al logo (aire → clima → agua → tierra); se cierra en SMAAgro.
+- Mapas de Ibero y Guatemala: abren solos un nodo destacado y giran despacio; se detienen al tocar el mapa.
