@@ -10,6 +10,6 @@ Página: `/cerremoselciclo/` (mismo sitio de Netlify que el gemelo y los reels).
   Respaldo opcional: si se suben capturas como `img/fb_mapa.jpg`, `img/fb_smawa.jpg` y `img/fb_gemelo.jpg`, la tecla R las muestra.
 - AIreGPT: conversación de demostración + QR y botón al bot (t.me/airegptcdmx_bot).
 - Mapas (Mapbox Standard, noche): campus IBERO en 3D con 3 SMAA, 1 CHAAK y 5 SMAWA (3 norte, 2 sur; ubicaciones aproximadas)
-  y Ciudad de Guatemala con 15 nodos EPIC (ubicación preliminar), 3 en operación y la U. Rafael Landívar.
+  y Ciudad de Guatemala con 15 nodos EPIC (ubicación preliminar, más hacia el norte), 5 en operación y la U. Rafael Landívar.
   Si Mapbox no carga, se muestra un esquema con los mismos nodos. Las coordenadas están en `NODES` dentro de `index.html`.
 - Logos en blanco en `img/` (EPIC, IBERO, Landívar vienen de capturas; se pueden cambiar por los oficiales con el mismo nombre).

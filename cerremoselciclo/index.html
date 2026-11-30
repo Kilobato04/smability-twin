@@ -690,7 +690,7 @@ body.media .bar:hover{opacity:1}
       <p class="lead rv" style="--i:2">Con el Fondo de Calidad del Aire de EPIC, de la Universidad de Chicago, desplegamos en 2027 una red de 15 nodos en la ciudad: nuestra primera red de esta escala fuera de México. La Universidad Rafael Landívar es nuestro socio estratégico en Guatemala.</p>
       <div class="cards cards--2">
         <div class="card metric rv" style="--i:3"><span class="metric-value">15</span><span class="metric-label">Nodos EPIC · 2027</span><p class="lead">Red de calidad del aire distribuida en la ciudad</p></div>
-        <div class="card metric rv" style="--i:4"><span class="metric-value">3</span><span class="metric-label">Ya operando</span><p class="lead">La base sobre la que crece la red</p></div>
+        <div class="card metric rv" style="--i:4"><span class="metric-value">5</span><span class="metric-label">Ya operando</span><p class="lead">La base sobre la que crece la red</p></div>
       </div>
       <div class="legend rv" style="--i:5"><span><i style="--c:var(--c-vida)"></i>En operación</span><span><i class="plan" style="--c:var(--accent)"></i>EPIC · ubicación preliminar</span><span><i class="sq" style="--c:#fff"></i>U. Rafael Landívar</span></div>
       <div class="map-tools rv" style="--i:6"><span>Arrastra para moverte · rueda para acercar · clic en un nodo</span><button type="button" class="btn-ghost" data-recenter>Recentrar</button></div>
@@ -756,7 +756,7 @@ body.media .bar:hover{opacity:1}
     <div class="panel panel--cover">
       <span class="kicker rv" style="--i:0">Gracias</span>
       <h1 class="rv" style="--i:1">¿Preguntas?</h1>
-      <p class="cover-sub rv" style="--i:2">smability.io · AIreGPT · gemelo digital</p>
+      <p class="cover-sub rv" style="--i:2">smability.io · AIreGPT · modelos-apis · gemelo digital</p>
     </div>
   </section>
 
@@ -808,7 +808,7 @@ const CONFIG = {
   views: {
     overview: {center:[-99.165, 19.40], zoom:11.2, pitch:48, bearing:-18},
     ibero:    {center:[-99.26392, 19.36940], zoom:16.05, pitch:58, bearing:-24},   // centro de la red, a la derecha del panel
-    gt:       {center:[-90.5001, 14.6300], zoom:11.45, pitch:45, bearing:12},    // centrado en GT-EPIC-02, a la derecha del panel
+    gt:       {center:[-90.5280, 14.6330], zoom:12.05, pitch:45, bearing:12},    // centro de la red, a la derecha del panel
     porque:   {center:[-99.150, 19.405], zoom:11.6, pitch:52, bearing:-8}
   }
 };
@@ -821,12 +821,16 @@ const NODES = {
     {t:'SMAA', c:'var(--c-aire)', ll:[-99.264114, 19.371979]}, {t:'SMAA', c:'var(--c-aire)', ll:[-99.262323, 19.371603]}, {t:'SMAA', c:'var(--c-aire)', ll:[-99.265361, 19.367810]},
     {t:'CHAAK', c:'var(--c-clima)', ll:[-99.263758, 19.369946], sq:true},
     {t:'SMAWA', c:'var(--c-agua)', ll:[-99.265219, 19.370502]}, {t:'SMAWA', c:'var(--c-agua)', ll:[-99.265519, 19.370802]}, {t:'SMAWA', c:'var(--c-agua)', ll:[-99.264859, 19.370602]},
-    {t:'SMAWA', c:'var(--c-agua)', ll:[-99.264889, 19.367015]}, {t:'SMAWA', c:'var(--c-agua)', ll:[-99.264549, 19.366815]}
+    {t:'SMAWA', c:'var(--c-agua)', ll:[-99.265159, 19.366984]}, {t:'SMAWA', c:'var(--c-agua)', ll:[-99.265116, 19.367267]}
   ],
-  gt: (()=>{ let s = 20271; const r = () => (s = (s*1664525 + 1013904223) >>> 0)/4294967296, out = [];
-    const C = [-90.522, 14.618];
-    for(let i=0;i<15;i++){ const a = i/15*Math.PI*2 + r()*.5, d = .018 + Math.sqrt(r())*.055; out.push({t:'', c:'var(--accent)', ll:[C[0] + Math.cos(a)*d*1.05, C[1] + Math.sin(a)*d*.95], plan:true}); }
-    out.push({t:'', c:'var(--c-vida)', ll:[-90.5133, 14.6270], pulse:true}, {t:'', c:'var(--c-vida)', ll:[-90.5300, 14.6005], pulse:true}, {t:'', c:'var(--c-vida)', ll:[-90.4985, 14.5880], pulse:true});
+  gt: (()=>{   // 15 preliminares (más hacia el norte) + 5 en operación
+    const out = [], P = [
+      [-90.4720,14.6680,'Zona 18 norte'],[-90.4880,14.6540,'Zona 18'],[-90.4560,14.6430,'Zona 17'],[-90.4980,14.6500,'Zona 6'],[-90.5000,14.7020,'Chinautla'],
+      [-90.5130,14.6560,'Zona 2'],[-90.4600,14.6900,'Zona 24'],[-90.5300,14.6420,'Zona 3'],[-90.5750,14.6560,'Mixco norte'],[-90.6010,14.6330,'Mixco'],
+      [-90.5560,14.6250,'Zona 7'],[-90.5500,14.5650,'Zona 21'],[-90.4700,14.6100,'Zona 16'],[-90.4880,14.6050,'Zona 15'],[-90.5600,14.6080,'Zona 11']];
+    const O = [[-90.5133,14.6270,'Zona 4'],[-90.5132,14.6418,'Zona 1'],[-90.5300,14.6005,'Zona 9'],[-90.4985,14.5880,'Zona 14'],[-90.5390,14.5870,'Zona 12']];
+    P.forEach(p => out.push({t:'', c:'var(--accent)', ll:[p[0], p[1]], plan:true, zona:p[2]}));
+    O.forEach(p => out.push({t:'', c:'var(--c-vida)', ll:[p[0], p[1]], pulse:true, zona:p[2]}));
     out.push({t:'U. Rafael Landívar', c:'#ffffff', ll:[-90.4831, 14.5948], sq:true});
     return out; })()
 };
@@ -844,12 +848,12 @@ const NODES = {
     else { const pc = r(38, 92), cap = [120, 90, 80, 150, 100][i-1];
       n.pop = {k:'SMAWA · agua', id, sub:sitesI.SMAWA[i-1], rows:[['Nivel', `<span style="color:${pc < 45 ? '#f97316' : '#22d3ee'}">${pc} %</span>`],['Volumen', Math.round(cap*pc*10).toLocaleString('es-MX') + ' L'],['Consumo hoy', r(3, 14, 1) + ' m³'],['Autonomía', r(1.5, 6, 1) + ' días'],['Último reporte', 'hace ' + r(1, 5) + ' min']]}; }
   });
-  let g = 0, o = 0; const zonas = ['Zona 1','Zona 4','Zona 9','Zona 10','Zona 11','Zona 12','Zona 13','Zona 15','Zona 16','Zona 18','Mixco','Villa Nueva','Zona 7','Zona 5','Zona 14'];
+  let g = 0, o = 0;
   NODES.gt.forEach(n => {
-    if(n.plan){ g++; n.pop = {k:'EPIC · preliminar', id:`GT-EPIC-${String(g).padStart(2,'0')}`, sub:'Ciudad de Guatemala · ' + zonas[g-1], rows:[['Estado','En planeación'],['Equipo','SMAA'],['Arranque','2027']], note:'Ubicación por confirmar en campo.'}; }
+    if(n.plan){ g++; n.pop = {k:'EPIC · preliminar', id:`GT-EPIC-${String(g).padStart(2,'0')}`, sub:'Ciudad de Guatemala · ' + n.zona, rows:[['Estado','En planeación'],['Equipo','SMAA'],['Arranque','2027']], note:'Ubicación por confirmar en campo.'}; }
     else if(n.pulse){ o++; const v = r(34, 88); const [lv, col] = ias(v);
-      n.pop = {k:'SMAA · en operación', id:`GT-SMAA-${String(o).padStart(2,'0')}`, sub:'Ciudad de Guatemala', rows:[['IAS', `<span style="color:${col}">${v} pts · ${lv}</span>`],['PM2.5', r(12, 34, 1) + ' µg/m³'],['PM10', r(24, 58, 1) + ' µg/m³'],['O₃', r(16, 40) + ' ppb'],['Temp · Hum', r(18, 24, 1) + ' °C · ' + r(45, 70) + ' %']]}; }
-    else n.pop = {k:'Socio estratégico', id:'Universidad Rafael Landívar', sub:'Campus central · Ciudad de Guatemala', rows:[['Rol','Socio académico en Guatemala'],['Red','15 nodos EPIC + 3 en operación']]};
+      n.pop = {k:'SMAA · en operación', id:`GT-SMAA-${String(o).padStart(2,'0')}`, sub:'Ciudad de Guatemala · ' + n.zona, rows:[['IAS', `<span style="color:${col}">${v} pts · ${lv}</span>`],['PM2.5', r(12, 34, 1) + ' µg/m³'],['PM10', r(24, 58, 1) + ' µg/m³'],['O₃', r(16, 40) + ' ppb'],['Temp · Hum', r(18, 24, 1) + ' °C · ' + r(45, 70) + ' %']]}; }
+    else n.pop = {k:'Socio estratégico', id:'Universidad Rafael Landívar', sub:'Campus central · Ciudad de Guatemala', rows:[['Rol','Socio académico en Guatemala'],['Red','5 en operación + 15 por instalar']]};
   });
 })();
 function popHTML(n){ const p = n.pop; if(!p) return '';
