@@ -259,7 +259,7 @@ a.win--shot{display:flex;text-decoration:none;color:inherit;cursor:pointer}
 /* mapas de proyectos */
 .mk{width:18px;height:18px;border-radius:50%;background:var(--c);border:2px solid #fff;box-shadow:0 0 0 6px color-mix(in srgb,var(--c) 28%,transparent),0 0 22px var(--c);position:relative}
 .mk.sq{border-radius:4px}
-#map .mk{cursor:pointer}
+#map .mk{position:absolute;cursor:pointer}   /* Mapbox coloca cada marcador; si queda en flujo se recorren */
 .map-tools{margin-top:14px;display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:.74rem;color:var(--text-3)}
 body.no-map .map-tools{display:none}
 .mapboxgl-popup{z-index:5;max-width:280px!important}
@@ -443,7 +443,7 @@ body.media .bar:hover{opacity:1}
       </div>
       <p class="lead rv" style="--i:2">Todos comparten la misma columna: celular con SIM incluida, nube en AWS, SMAA OS y AIreGPT. Se instalan solos o juntos en el mismo tubo.</p>
       <div class="devices">
-        <button class="dev rv" style="--i:3;--c:var(--c-aire)" data-go="s-smaa"><div class="ph"><img src="img/smaa.png" alt="SMAA con su panel solar sobre el tubo"></div><div><span>Aire</span><b>SMAA</b><p>PM2.5, PM10, gases y ruido. Incluye SMAA micro para islas de calor.</p></div></button>
+        <button class="dev rv" style="--i:3;--c:var(--c-aire)" data-go="s-smaa"><div class="ph"><img src="img/smaa.png" alt="SMAA con su panel solar sobre el tubo"></div><div><span>Aire</span><b>SMAA</b><p>PM2.5, PM10, gases y ruido. Incluye SMAA micro: calor, partículas y NO₂.</p></div></button>
         <button class="dev rv" style="--i:4;--c:var(--c-clima)" data-go="s-chaak"><div class="ph"><img src="img/chaak.png" alt="CHAAK: sensor meteorológico en lo alto del tubo"></div><div><span>Clima y lluvia</span><b>CHAAK</b><p>Viento, lluvia por radar, radiación, temperatura, humedad y presión.</p></div></button>
         <button class="dev rv" style="--i:5;--c:var(--c-agua)" data-go="s-smawa"><div class="ph"><img src="img/smawa.png" alt="SMAWA con su sonda de nivel"></div><div><span>Agua</span><b>SMAWA</b><p>Nivel de cisternas, litros y días de autonomía, al centímetro.</p></div></button>
         <button class="dev rv" style="--i:6;--c:var(--c-tierra)" data-go="s-agro"><div class="ph ph--soon"><img class="wm" src="img/chaak_carcasa.png" alt=""></div><div><span>Tierra</span><b>SMAAgro</b><p>Humedad, salinidad, temperatura y CO₂ del suelo. <span class="tag tag--soon" style="display:inline-block;margin-top:4px">Próximamente</span></p></div></button>
@@ -468,8 +468,8 @@ body.media .bar:hover{opacity:1}
           <div><b>Energía</b><span>Panel solar de 10 W y batería de 72 Wh</span></div>
         </div>
         <div class="micro rv" style="--i:5">
-          <h4>SMAA micro · islas de calor</h4>
-          <p>Versión compacta para mapear temperatura y humedad a escala de calle. <strong style="color:var(--text)">Patente en trámite en conjunto con la IBERO CDMX.</strong></p>
+          <h4>SMAA micro · islas de calor y aire</h4>
+          <p>Versión compacta que mide temperatura, humedad, PM2.5, PM10 y NO₂ a escala de calle. Comunicación dual: celular y wifi. <strong style="color:var(--text)">Patente en trámite en conjunto con la IBERO CDMX.</strong></p>
         </div>
       </div>
     </div>
@@ -756,7 +756,7 @@ body.media .bar:hover{opacity:1}
     <div class="panel panel--cover">
       <span class="kicker rv" style="--i:0">Gracias</span>
       <h1 class="rv" style="--i:1">¿Preguntas?</h1>
-      <p class="cover-sub rv" style="--i:2">smability.io · AIreGPT · modelos-apis · gemelo digital</p>
+      <p class="cover-sub rv" style="--i:2">smability.io · AIreGPT · modelos &amp; APIs · gemelo digital</p>
     </div>
   </section>
 
@@ -886,8 +886,8 @@ function initMap(){
       mapReady = true;
       for(const k of ['ibero','gt']){ markers[k] = NODES[k].map(n => { const el = document.createElement('div'); el.className = 'mk' + (n.sq ? ' sq' : '') + (n.plan ? ' plan' : '') + (n.pulse ? ' pulse' : ''); el.style.setProperty('--c', n.c);
         if(n.t && k === 'gt') { const l = document.createElement('span'); l.className = 'mk-l'; l.textContent = n.t; el.appendChild(l); }
-        const pop = new mapboxgl.Popup({offset:16, closeButton:true, closeOnClick:true, maxWidth:'280px'}).setHTML(popHTML(n));
-        return new mapboxgl.Marker({element:el}).setLngLat(n.ll).setPopup(pop); }); }
+        const pop = new mapboxgl.Popup({offset:{'top':[0,10],'bottom':[0,-10],'left':[10,0],'right':[-10,0],'top-left':[6,6],'top-right':[-6,6],'bottom-left':[6,-6],'bottom-right':[-6,-6],'center':[0,0]}, closeButton:true, closeOnClick:true, maxWidth:'280px'}).setHTML(popHTML(n));
+        return new mapboxgl.Marker({element:el, anchor:'center'}).setLngLat(n.ll).setPopup(pop); }); }
       setView(slides[current] && slides[current].dataset.view, true);
       // precarga de las vistas de proyectos
       setTimeout(() => { if(currentView === 'overview'){ /* mosaicos en caché del navegador al pasar por ellas */ } }, 0);
