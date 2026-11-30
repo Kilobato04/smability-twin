@@ -55,7 +55,7 @@ body.render #ctl,body.render #play,body.render #load{display:none!important}
   <button id="bVoz" type="button" aria-label="Voz en off" aria-pressed="true">VOZ</button>
   <button id="bFs" type="button" aria-label="Pantalla completa">⛶</button>
   <span class="t" id="tOut">0:00 / 1:18</span>
-  <span class="t" id="ver" title="versión del reel" style="min-width:0;opacity:.55">v20</span>
+  <span class="t" id="ver" title="versión del reel" style="min-width:0;opacity:.55">v21</span>
   <input id="scrub" type="range" min="0" max="78" step="0.02" value="0" aria-label="Posición">
 </div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -92,7 +92,7 @@ const eio = x => x<.5 ? 4*x*x*x : 1-Math.pow(-2*x+2,3)/2;
 const lerp = (a,b,x)=> a+(b-a)*x;
 const win = (t,a,b,f=.5)=> Math.min(ease(seg(t,a,a+f)), 1-ease(seg(t,b-f,b)));     // aparece en a, se va en b
 const RENDER_MODE = Q.has("render");
-const MAP_MODE = ["1","true","oficina","reforma"].includes((Q.get("map") || "").toLowerCase());
+const MAP_MODE = !["0","false","no","limbo"].includes((Q.get("map") || "").toLowerCase());   // v21: Mapbox por defecto; ?map=0 para el limbo
 let USE_MAP = MAP_MODE;                       // pasa a false si Mapbox no carga
 const D = 8;                                  // reloj del interior de SMAA (láser, gases, tarjeta): u = t − 8
 if(RENDER_MODE) document.body.classList.add("render");

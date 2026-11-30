@@ -7,9 +7,9 @@ los barriles (química) → tarjeta → vista explotada y «clic» de cierre →
 y lecturas → los datos suben a AIreGPT → cierre.
 
 - Página: `/reelintro/` (three.js r128; usa `../models/smaa.glb`, `../models/chaak.glb`, `../models/montaje.glb` y `../images/logo_smability.png`).
-- Por defecto: limbo, sin mapa ni edificios.
-- Versión Mapbox: `/reelintro/?map=1` — al abrirse la toma (53–62 s) aparece Mapbox con el combo en la azotea de la oficina
+- Por defecto (desde v21): versión Mapbox — al abrirse la toma (53–62 s) aparece Mapbox con el combo en la azotea de la oficina
   (casa de 2 pisos, 6 m; 19.414878, −99.167249). Altura y rumbo en `CONFIG.site` (`roofH`, `bearing`). Si Mapbox no carga, sigue en limbo.
+- Versión limbo (sin mapa ni edificios): `/reelintro/?map=0`.
 - Parámetros: `?lang=es|en` · `?format=h|v` (16:9 o 9:16) · `?t=20` · `?autoplay=1` · `?render=1` (sin controles, para exportar).
 - Teclas: espacio (pausa), L (idioma), M (música), T (pista), V (voz), F (pantalla completa), ← → (±2 s). Los controles se esconden solos mientras corre el reel.
 - Subtítulos: botón ES/EN en la página; para video, `subtitulos_es.srt` y `subtitulos_en.srt`.
@@ -72,3 +72,4 @@ y lecturas → los datos suben a AIreGPT → cierre.
 - v20 (29 nov): música por defecto Synthwave (`?track=neon` para Neon Drive); el cierre vuelve a la sintonía de TV de los 90:
   la onda del combo se apaga, entra la estática y la senoide se fija y forma la «S» del logo (72.6–74.5 s); con `?map=1` la ciudad
   del cierre hace un paneo lento a la izquierda (~6°).
+- v21 (30 nov): la versión Mapbox es la de por defecto; `?map=0` para el limbo.
