@@ -964,21 +964,33 @@ let t = clamp(+Q.get("t") || 0, 0, CONFIG.duration), playing = false, last = 0, 
 // EN: voz del guion v4 (ElevenLabs "Hope") + música, con la música bajada ~11 dB bajo la voz.
 // ES: voz de ElevenLabs "Roberto" (17 tomas) + música, con la música 10 dB abajo mientras habla. Solo música: audio/musica.mp3
 const AUDIO_SRC = { es:"audio/mezcla-es.mp3", en:"audio/mezcla-en.mp3" };
-const music = new Audio(AUDIO_SRC[LANG] || AUDIO_SRC.es); music.preload = "auto";
-function audioLang(){ const src = AUDIO_SRC[LANG] || AUDIO_SRC.es; if(!music.src.endsWith(src)){ const was = !music.paused; music.pause(); music.src = src; music.load(); if(was) syncAudio(); } }
+// v4: el audio es el reloj maestro. El video sigue al audio (no al revés), así Mapbox ya no puede cortar ni hacer saltar el sonido.
+const music = new Audio(); music.preload = "auto";
+const BLOBS = {}; let curSrc = "";
+function setSrc(src){   // se carga completo en memoria: busca y reproduce sin depender del servidor ni de la red
+  curSrc = src; const apply = u => { if(curSrc !== src) return; const was = !music.paused; music.pause(); music.src = u; music.load(); if(was){ seekAudio(t); music.play().catch(()=>{}); } };
+  if(BLOBS[src]) return apply(BLOBS[src]);
+  apply(src);
+  fetch(src).then(r => r.ok ? r.blob() : null).then(b => { if(!b) return; BLOBS[src] = URL.createObjectURL(b); if(curSrc === src){ const tt = music.currentTime; apply(BLOBS[src]); seekAudio(tt); } }).catch(()=>{});
+}
+function audioLang(){ const src = AUDIO_SRC[LANG] || AUDIO_SRC.es; if(curSrc !== src) setSrc(src); }
+function seekAudio(x){ try{ music.currentTime = x; }catch(_){} }
+setSrc(AUDIO_SRC[LANG] || AUDIO_SRC.es);
 let muted = Q.get("mute") === "1", primed = false;
 function primeAudio(){ if(primed) return; primed = true; music.muted = true; const pr = music.play(); if(pr) pr.then(()=>{ music.pause(); music.muted = false; }).catch(()=>{ music.muted = false; }); }
-function syncAudio(){
-  const ok = playing && !muted && !Q.has("capture") && t < (music.duration || 77) - .05;
-  if(ok){ if(music.paused){ try{ music.currentTime = t; }catch(_){} music.play().catch(()=>{}); } else if(Math.abs(music.currentTime - t) > .25){ try{ music.currentTime = t; }catch(_){} } }
+function syncAudio(){   // solo arranca o detiene el audio; durante la reproducción nunca lo vuelve a buscar
+  const ok = playing && !Q.has("capture") && t < (music.duration || 77) - .05;
+  music.muted = muted;   // silenciar no detiene el audio: sigue marcando el tiempo
+  if(ok){ if(music.paused && !music.ended){ seekAudio(t); music.play().catch(()=>{}); } }
   else if(!music.paused) music.pause();
   music.volume = .85;   // el desvanecimiento final ya viene en el archivo (75.4–77.6 s)
 }
+const audioClock = () => playing && !scrubbing && !music.paused && !music.ended && music.readyState >= 2;
 function setMute(m){ muted = m; $("bSnd").setAttribute("aria-pressed", m ? "true" : "false"); $("bSnd").textContent = m ? "♪̸" : "♪"; $("bSnd").setAttribute("aria-label", m ? "Activar música" : "Silenciar música"); }
 $("bSnd").onclick = ()=>{ primeAudio(); setMute(!muted); };
 setMute(muted);
 function loop(now){
-  if(playing){ t += Math.min(.1, (now - last)/1000); if(t >= CONFIG.duration){ t = CONFIG.duration; setPlaying(false); } }
+  if(playing){ if(audioClock()) t = Math.min(CONFIG.duration, music.currentTime); else t += Math.min(.25, (now - last)/1000); if(t >= CONFIG.duration){ t = CONFIG.duration; setPlaying(false); } }
   last = now;
   syncAudio();
   if(t !== lastT){ render(t); lastT = t; }
@@ -988,18 +1000,19 @@ function loop(now){
 function setPlaying(p){
   if(p && (map || LITE) && !preDone){ $("playLbl").textContent = (LANG === "en" ? "LOADING MAPS…" : "CARGANDO MAPAS…"); const iv = setInterval(()=>{ if(preDone){ clearInterval(iv); setPlaying(true); } }, 300); setTimeout(()=>{ preDone = true; loadTwin(); }, 25000); return; }
   playing = p; last = performance.now();
-  if(p && t >= CONFIG.duration) t = 0;
+  if(p && t >= CONFIG.duration){ t = 0; seekAudio(0); }
+  if(p) seekAudio(t);
   $("bPlay").textContent = p ? "❚❚" : "▶"; $("bPlay").setAttribute("aria-label", p ? "Pausa" : "Reproducir");
   $("play").hidden = p || t > 0; poke();
 }
 $("play").onclick = ()=>{ primeAudio(); setPlaying(true); };
 $("bPlay").onclick = ()=>{ primeAudio(); setPlaying(!playing); };
-$("scrub").oninput = e=>{ scrubbing = true; t = +e.target.value; $("play").hidden = true; };
-$("scrub").onchange = ()=>{ scrubbing = false; };
+$("scrub").oninput = e=>{ scrubbing = true; t = +e.target.value; seekAudio(t); $("play").hidden = true; };
+$("scrub").onchange = ()=>{ scrubbing = false; seekAudio(t); };
 $("bLang").onclick = ()=>{ LANG = LANG === "en" ? "es" : "en"; applyLang(); lastT = -1; };
 $("bFmt").onclick = ()=>{ FMT = FMT === "v" ? "h" : "v"; twinMode = null; fit(); };
 $("bFs").onclick = ()=>{ document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.(); };
-addEventListener("keydown", e=>{ if(e.code === "Space"){ e.preventDefault(); primeAudio(); setPlaying(!playing); } if(e.key === "ArrowRight"){ t = Math.min(CONFIG.duration, t+5); } if(e.key === "ArrowLeft"){ t = Math.max(0, t-5); } });
+addEventListener("keydown", e=>{ if(e.code === "Space"){ e.preventDefault(); primeAudio(); setPlaying(!playing); } if(e.key === "ArrowRight"){ t = Math.min(CONFIG.duration, t+5); seekAudio(t); } if(e.key === "ArrowLeft"){ t = Math.max(0, t-5); seekAudio(t); } });
 let idle;
 function poke(){ $("ctl").classList.remove("hide"); clearTimeout(idle); if(playing) idle = setTimeout(()=> $("ctl").classList.add("hide"), 2500); }
 addEventListener("pointermove", poke); addEventListener("pointerdown", poke);
