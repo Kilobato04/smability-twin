@@ -119,6 +119,8 @@ h3{font-size:.82rem;font-family:var(--mono);font-weight:600;letter-spacing:.14em
 .numbered{counter-reset:num}
 .numbered>.card,.numbered>div{counter-increment:num;position:relative}
 .numbered>.card::after,.numbered>div::after{content:counter(num, decimal-leading-zero);position:absolute;top:10px;right:14px;font:800 clamp(2rem,3vw,2.7rem)/1 Inter,sans-serif;letter-spacing:-.02em;color:transparent;-webkit-text-stroke:1.4px var(--c,var(--accent));opacity:.75;pointer-events:none}
+.bignum{position:absolute;top:10px;right:14px;font:800 clamp(2rem,3vw,2.7rem)/1 Inter,sans-serif;letter-spacing:-.02em;color:transparent;-webkit-text-stroke:1.4px var(--c,var(--accent));opacity:.75;pointer-events:none}
+.cycle>.stage{padding-right:66px}
 .numbered>.card{padding-right:76px}.numbered>div{padding-right:72px!important}
 .card h4{font-size:.98rem;font-weight:650;line-height:1.3;margin-bottom:6px}
 .card p,.card li{font-size:.86rem;line-height:1.5;color:var(--text-2)}
@@ -472,10 +474,10 @@ body.media .bar:hover{opacity:1}
       </div>
       <h3 class="rv" style="--i:7;margin-top:22px">Cuatro capas, un solo ciclo</h3>
       <div class="cycle">
-        <div class="stage rv" style="--i:8"><b>01 · Equipos</b><h4>SMAA · CHAAK · SMAWA</h4><p>Electrónica, firmware y carcasas propias. Aire, clima, lluvia y agua.</p></div>
-        <div class="stage rv" style="--i:9"><b>02 · Autocalibración</b><h4>Mínimo mantenimiento</h4><p>Cada equipo corrige su deriva solo, con actualización remota.</p></div>
-        <div class="stage rv" style="--i:10"><b>03 · SMAA OS</b><h4>Modelos y APIs</h4><p>Modelos de aire y lluvia por ciudad, en la nube (AWS), cada minuto.</p></div>
-        <div class="stage rv" style="--i:11"><b>04 · AIreGPT</b><h4>Alertas hiperlocales</h4><p>Un agente de IA que avisa según dónde vives y trabajas.</p></div>
+        <div class="stage rv" style="--i:8"><span class="bignum">01</span><b>Equipos</b><h4>SMAA · CHAAK · SMAWA</h4><p>Electrónica, firmware y carcasas propias. Aire, clima, lluvia y agua.</p></div>
+        <div class="stage rv" style="--i:9"><span class="bignum">02</span><b>Autocalibración</b><h4>Mínimo mantenimiento</h4><p>Cada equipo corrige su deriva solo, con actualización remota.</p></div>
+        <div class="stage rv" style="--i:10"><span class="bignum">03</span><b>SMAA OS</b><h4>Modelos y APIs</h4><p>Modelos de aire y lluvia por ciudad, en la nube (AWS), cada minuto.</p></div>
+        <div class="stage rv" style="--i:11"><span class="bignum">04</span><b>AIreGPT</b><h4>Alertas hiperlocales</h4><p>Un agente de IA que avisa según dónde vives y trabajas.</p></div>
       </div>
       <div class="chips rv" style="--i:12">
         <span class="chip">SEDEMA</span><span class="chip">SECTEI</span><span class="chip">UNAM</span><span class="chip">IBERO</span><span class="chip">ITESO</span><span class="chip">UAM</span><span class="chip">Anáhuac</span><span class="chip">Greenpeace México</span><span class="chip">GIZ</span><span class="chip">SkyAlert</span><span class="chip">Corredor Verde</span><span class="chip"><b>Fondo EPIC · U. de Chicago</b> · cohorte 2026</span>
@@ -684,7 +686,7 @@ body.media .bar:hover{opacity:1}
       <span class="kicker rv" style="--i:0">03 · AIreGPT</span>
       <h2 class="rv" style="--i:1">Del modelo a tu celular: alertas según dónde vives y trabajas</h2>
       <p class="lead rv" style="--i:2">AIreGPT es nuestro agente de IA. Conversa en lenguaje natural, conoce tu casa y tu trabajo, y te avisa antes de que el aire empeore o llegue la tormenta. Una alerta llega a todos los que están en la zona afectada.</p>
-      <div class="cards cards--4">
+      <div class="cards cards--4 numbered">
         <div class="card rv" style="--i:3;--c:var(--c-aire)"><span class="card-num">Pregunta</span><h4>¿Cómo está el aire?</h4><p>Respuestas con datos de tu zona, en segundos.</p></div>
         <div class="card rv" style="--i:4;--c:var(--c-clima)"><span class="card-num">Lluvia</span><h4>Avisos de tormenta</h4><p>Lluvia intensa en camino, minutos antes, en casa o en el trabajo.</p></div>
         <div class="card rv" style="--i:5;--c:var(--c-alert)"><span class="card-num">Contingencia</span><h4>Una alerta, toda la ciudad</h4><p>Cuando se declara contingencia, todos los usuarios se enteran a la vez.</p></div>
@@ -802,19 +804,18 @@ body.media .bar:hover{opacity:1}
       <h2 class="rv" style="--i:1">SMAAgro: con la tierra, cerramos el ciclo</h2>
       <p class="lead rv" style="--i:2">Ya medimos el aire, el clima y el agua. En 2027 llevamos la misma plataforma al suelo agrícola, para saber en continuo cuánta agua se aprovecha y cómo responde la tierra a las buenas prácticas.</p>
       <div class="cycle">
-        <div class="stage rv" style="--i:3"><b style="color:var(--c-aire)">Aire</b><h4>SMAA</h4><p>Partículas, gases y ruido</p></div>
-        <div class="stage rv" style="--i:4"><b style="color:var(--c-clima)">Clima</b><h4>CHAAK</h4><p>Lluvia, viento y radiación</p></div>
-        <div class="stage rv" style="--i:5"><b style="color:var(--c-agua)">Agua</b><h4>SMAWA</h4><p>Nivel de cisternas y pozos</p></div>
-        <div class="stage rv" style="--i:6;border-color:rgba(192,138,91,.55)"><b style="color:var(--c-tierra)">Tierra · 2027</b><h4>SMAAgro</h4><p>El suelo, en continuo</p></div>
+        <div class="stage rv" style="--i:3;--c:var(--c-aire)"><span class="bignum">01</span><b style="color:var(--c-aire)">Aire</b><h4>SMAA</h4><p>Partículas, gases y ruido</p></div>
+        <div class="stage rv" style="--i:4;--c:var(--c-clima)"><span class="bignum">02</span><b style="color:var(--c-clima)">Clima</b><h4>CHAAK</h4><p>Lluvia, viento y radiación</p></div>
+        <div class="stage rv" style="--i:5;--c:var(--c-agua)"><span class="bignum">03</span><b style="color:var(--c-agua)">Agua</b><h4>SMAWA</h4><p>Nivel de cisternas y pozos</p></div>
+        <div class="stage rv" style="--i:6;border-color:rgba(192,138,91,.55);--c:var(--c-tierra)"><span class="bignum">04</span><b style="color:var(--c-tierra)">Tierra · 2027</b><h4>SMAAgro</h4><p>El suelo, en continuo</p></div>
       </div>
       <h3 class="rv" style="--i:7;margin-top:20px">Qué va a medir SMAAgro</h3>
-      <div class="cards cards--4" style="margin-top:0">
+      <div class="cards cards--4 numbered" style="margin-top:0">
         <div class="card rv" style="--i:8;--c:var(--c-agua)"><span class="card-num">Humedad</span><h4>Perfil del suelo</h4><p>Agua en la zona de raíz y lo que se pierde por debajo.</p></div>
         <div class="card rv" style="--i:9;--c:var(--c-sal)"><span class="card-num">Salinidad</span><h4>Conductividad eléctrica</h4><p>Acumulación de sales por riego y fertilización.</p></div>
         <div class="card rv" style="--i:10;--c:var(--c-alert)"><span class="card-num">Temperatura</span><h4>Del suelo</h4><p>Controla la actividad biológica y los nutrientes.</p></div>
         <div class="card rv" style="--i:11;--c:var(--c-vida)"><span class="card-num">CO₂</span><h4>Vida del suelo</h4><p>La variable que responde primero a las buenas prácticas.</p></div>
       </div>
-      <div class="note rv" style="--i:12"><span><strong>Primer piloto en 2027</strong> en una zona agrícola del norte del país, con CHAAK y SMAWA en el pozo: aire, agua y tierra en el mismo tablero y en las mismas alertas.</span></div>
     </div>
   </section>
 
@@ -823,10 +824,10 @@ body.media .bar:hover{opacity:1}
     <div class="panel panel--full">
       <span class="kicker rv" style="--i:0">Cerremos el ciclo juntos</span>
       <h2 class="rv" style="--i:1">Tres formas de empezar en 2027</h2>
-      <div class="ways">
-        <div class="card rv" style="--i:2"><span class="card-num">01</span><h4>Equipo + plataforma</h4><p>SMAA, CHAAK o SMAWA con su conectividad, tablero, API y alertas. Instalación guiada con el gemelo digital.</p></div>
-        <div class="card rv" style="--i:3"><span class="card-num">02</span><h4>Red llave en mano</h4><p>Diseñamos, instalamos y operamos una red para tu campus, empresa o ciudad, con modelos propios.</p></div>
-        <div class="card rv" style="--i:4"><span class="card-num">03</span><h4>Piloto</h4><p>Un sitio, unos meses, una pregunta concreta. Si funciona, escalamos.</p></div>
+      <div class="ways numbered">
+        <div class="card rv" style="--i:2"><h4>Equipo + plataforma</h4><p>SMAA, CHAAK o SMAWA con su conectividad, tablero, API y alertas. Instalación guiada con el gemelo digital.</p></div>
+        <div class="card rv" style="--i:3"><h4>Red llave en mano</h4><p>Diseñamos, instalamos y operamos una red para tu campus, empresa o ciudad, con modelos propios.</p></div>
+        <div class="card rv" style="--i:4"><h4>Piloto</h4><p>Un sitio, unos meses, una pregunta concreta. Si funciona, escalamos.</p></div>
       </div>
       <div class="contacts">
         <div class="contact rv" style="--i:5"><div><span class="contact-name">Horacio Jiménez</span><span class="contact-role">Cofundador y CEO</span><a href="mailto:horaciojimenez@smability.io">horaciojimenez@smability.io</a><a href="https://wa.me/526181386121" target="_blank" rel="noopener">WhatsApp +52 618 138 6121</a></div><div class="qr" data-qr="waH" title="WhatsApp de Horacio"></div></div>
