@@ -185,7 +185,10 @@ h3{font-size:.82rem;font-family:var(--mono);font-weight:600;letter-spacing:.14em
 .live-wrap{position:relative;width:100%;height:100%;display:grid;grid-template-columns:minmax(300px,380px) minmax(0,1fr);gap:18px}
 .live-side{align-self:center}
 .live-side .panel{width:100%}
-#s-modelos .live-wrap{grid-template-columns:minmax(270px,320px) minmax(0,1fr) auto}
+#s-modelos .live-wrap{grid-template-columns:minmax(300px,1fr) auto auto}
+#s-modelos .measures div{display:block}
+#s-modelos .measures b{display:block;margin-bottom:3px}
+#s-modelos .win{width:min(46vw, calc((100vh - var(--top) - var(--bottom)) * .75));height:100%}
 .phonevid{margin:0;align-self:center;display:flex;flex-direction:column;align-items:center;gap:10px;height:100%;justify-content:center;min-height:0}
 .pv-frame{height:min(100%,calc(100vh - 270px));aspect-ratio:540/1108;padding:9px;border-radius:34px;background:#0b0f19;border:2px solid rgba(34,211,238,.55);box-shadow:0 0 34px rgba(34,211,238,.18),0 24px 50px rgba(0,0,0,.55);overflow:hidden}
 .pv-frame{position:relative}
@@ -247,10 +250,10 @@ a.win--shot{display:flex;text-decoration:none;color:inherit;cursor:pointer}
 .c3-ln{fill:none;stroke-width:1.4;stroke-dasharray:3 4}
 .c3-dot{filter:drop-shadow(0 0 6px currentColor)}
 .c3-labels{position:absolute;inset:0;pointer-events:none}
-.c3-co{position:absolute;left:0;top:0;width:250px;text-align:left;padding:10px 14px 11px;border-radius:12px;background:rgba(8,14,27,.82);border:1px solid rgba(255,255,255,.12);border-left:3px solid var(--cc);
-  backdrop-filter:blur(8px);color:var(--text);cursor:pointer;font:inherit;display:flex;flex-direction:column;gap:2px;box-shadow:0 10px 28px rgba(0,0,0,.4);transition:border-color .2s,background .2s;will-change:transform}
-.c3-co.is-left{border-left:1px solid rgba(255,255,255,.12);border-right:3px solid var(--cc);text-align:right}
-.c3-co:hover{background:rgba(15,25,45,.92)}
+.c3-co{position:absolute;left:0;top:0;width:250px;text-align:left;padding:10px 14px 11px;border-radius:12px;border:0;
+  background:color-mix(in srgb, var(--cc) 16%, rgba(8,14,27,.78));backdrop-filter:blur(8px);color:var(--text);cursor:pointer;font:inherit;display:flex;flex-direction:column;gap:2px;box-shadow:0 10px 28px rgba(0,0,0,.35);transition:background .2s;will-change:transform}
+.c3-co.is-left{text-align:right}
+.c3-co:hover{background:color-mix(in srgb, var(--cc) 28%, rgba(8,14,27,.78))}
 .c3-k{font-family:var(--mono);font-size:.72rem;letter-spacing:.14em;text-transform:uppercase;color:var(--cc)}
 .c3-co b{font-size:.98rem;font-weight:600;line-height:1.25}
 .c3-s{font-size:.8rem;color:var(--text-3);line-height:1.3}
@@ -361,7 +364,7 @@ body.no-map .nomap{display:flex}
 .logos img.wide{height:clamp(40px,6vh,64px)}
 .logos--main{margin-top:30px}.logos--main .logo-w{height:clamp(54px,8.5vh,90px)}
 .logos-cap{margin:30px 0 0;font-family:var(--mono);font-size:.78rem;letter-spacing:.16em;text-transform:uppercase;color:var(--text-3)}
-.logos--net{margin-top:16px;gap:clamp(22px,3.4vw,54px)}
+.logos--net{margin-top:16px;gap:clamp(20px,2.8vw,48px) clamp(22px,3.4vw,54px);max-width:1180px;margin-left:auto;margin-right:auto}
 .logos--net img{height:clamp(50px,8vh,84px)}.logos--net img.wide{height:clamp(34px,5vh,54px)}
 
 /* barra */
@@ -581,7 +584,7 @@ body.media .bar:hover{opacity:1}
       <div class="c3-head panel rv" style="--i:1">
         <span class="kicker">01 · Hardware · combo</span>
         <h2>SMAA y CHAAK en un solo tubo</h2>
-        <p class="lead">Aire y clima en el mismo punto, con su propia energía y su propia conexión. Se instala en una azotea en una mañana.</p>
+        <p class="lead">Aire y clima en el mismo punto y con la misma conexión a la nube. Se instala en una azotea en una mañana.</p>
         <div class="c3-hint"><span>Arrastra para girar · rueda para acercar · clic en una etiqueta</span><button type="button" class="btn-ghost" data-c3-reset>Vista inicial</button></div>
       </div>
       <div class="c3-load">Cargando modelo 3D…</div>
@@ -862,6 +865,9 @@ body.media .bar:hover{opacity:1}
         <img src="img/logo_iteso.png" alt="ITESO">
         <img src="img/logo_uam.png" alt="UAM Azcapotzalco">
         <img src="img/logo_anahuac.png" alt="Universidad Anáhuac Cancún">
+        <img src="img/logo_icaycc.png" alt="Instituto de Ciencias de la Atmósfera y Cambio Climático, UNAM">
+        <img src="img/logo_ucdavis.png" class="wide" alt="UC Davis Air Quality Research Center">
+        <img src="img/logo_itd.png" alt="Instituto Tecnológico de Durango">
       </div>
       <div class="cover-meta rv" style="--i:5">
         <span><strong>Horacio Jiménez</strong> · horaciojimenez@smability.io · +52 618 138 6121</span>

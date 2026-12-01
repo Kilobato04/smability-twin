@@ -8,12 +8,12 @@
                  smaa:'../models/smaa.glb', chaak:'../models/chaak.glb', mount:'../models/montaje.glb' };
   const CALLOUTS = [
     {id:'head',  k:'CHAAK · cabezal',  t:'Viento, lluvia, temperatura, humedad y presión', s:'Ultrasónico y radar: 0 partes móviles', c:'var(--c-clima)', p:[0, 3.655, 0]},
-    {id:'panel', k:'Panel solar',      t:'10 W',                                           s:'El combo no necesita corriente eléctrica', c:'#facc15', p:[-.13, 3.33, -.02]},
+    {id:'panel', k:'Panel solar',      t:'10 W',                                           s:'Energía solar para SMAA', c:'#facc15', p:[-.13, 3.33, -.02]},
     {id:'smaa',  k:'SMAA · aire',      t:'PM2.5 por láser, gases y ruido',                 s:'Una lectura cada 1 a 5 min', c:'var(--c-aire)', p:[-.157, 3.175, 0]},
     {id:'bat',   k:'Batería',          t:'72 Wh',                                          s:'3.8 días sin sol', c:'#cbd5e1', p:[-.08, 3.31, .139]},
-    {id:'chaak', k:'CHAAK · carcasa',  t:'Electrónica sellada IP68',                       s:'Celular 2G/4G con SIM incluida', c:'var(--c-clima)', p:[.096, 3.09, 0]},
+    {id:'chaak', k:'CHAAK · carcasa',  t:'Electrónica sellada IP68',                       s:'Conectado a la corriente eléctrica', c:'var(--c-clima)', p:[.096, 3.09, 0]},
     {id:'mast',  k:'Mástil',           t:'Acero galvanizado',                              s:'Un solo tubo para los dos equipos', c:'#94a3b8', p:[.017, 2.42, 0]},
-    {id:'cloud', k:'Conexión',         t:'Los datos llegan a la nube cada minuto',         s:'SMAA OS en AWS → modelos → AIreGPT', c:'var(--accent)', p:[0, 3.86, 0], free:true},
+    {id:'cloud', k:'Conexión · celular 2G/4G', t:'Los datos llegan a la nube cada minuto', s:'SMAA OS en AWS → modelos → AIreGPT', c:'var(--accent)', p:[-.12, 3.16, -.0848], pulse:true},
   ];
   let st = null, loading = null, on = false;
 
@@ -165,12 +165,11 @@
         o.castShadow = o.receiveShadow = true; meshes.push(o); });
       g.add(gl.scene); res(); }, undefined, rej));
     Promise.all([load(URLS.smaa, G.smaa), load(URLS.chaak, G.chaak), load(URLS.mount, G.mount)]).then(() => {
-      logos(COMBO);
       st.ready = true; document.querySelector('.c3').classList.add('c3--ready'); reset(true); if(on) loop();
     }).catch(e => { console.warn('combo 3D modelos', e); fail(); });
 
     const cam = new THREE.PerspectiveCamera(26, W0/H0, .02, 60);
-    const HOME = {az:-2.25, el:.14, d:3.75, tgt:new THREE.Vector3(0, 3.08, 0)};
+    const HOME = {az:-2.25, el:.12, d:2.85, tgt:new THREE.Vector3(0, 3.16, 0)};
     const S = {az:HOME.az, el:HOME.el, d:HOME.d, tgt:HOME.tgt.clone()};    // estado actual
     const T = {az:HOME.az, el:HOME.el, d:HOME.d, tgt:HOME.tgt.clone()};    // a dónde va (suavizado)
     st = {dt:.016, R, scene, cam, COMBO, meshes, S, T, stage, ready:false, auto:true, last:0, t:0, focus:null};
@@ -216,7 +215,7 @@
         const mx = it.left ? ex + 26 : ex - 26;
         c.line.setAttribute('d', `M${ex},${ey} L${mx},${ey} L${it.x},${it.y}`); c.line.style.opacity = (o*.85).toFixed(3);
         c.dot.setAttribute('cx', it.x); c.dot.setAttribute('cy', it.y); c.dot.style.opacity = o.toFixed(3);
-        if(c.free){ const pulse = (st.t*0.8) % 1; c.dot.setAttribute('r', (4.5 + pulse*10).toFixed(1)); c.dot.style.opacity = (o*(1 - pulse)).toFixed(3); }
+        if(c.pulse){ const pulse = (st.t*0.8) % 1; c.dot.setAttribute('r', (4.5 + pulse*10).toFixed(1)); c.dot.style.opacity = (o*(1 - pulse)).toFixed(3); }
       }
     }
 
@@ -230,7 +229,7 @@
     function reset(instant){ st.auto = true; st.focus = null; Object.assign(T, {az:HOME.az, el:HOME.el, d:HOME.d}); T.tgt.copy(HOME.tgt);
       if(instant){ Object.assign(S, {az:HOME.az, el:HOME.el, d:HOME.d}); S.tgt.copy(HOME.tgt); } }
     function focusOn(c){ st.auto = false; st.focus = c.id; const wp = c.v.clone(); T.tgt.copy(wp); T.d = c.id === 'mast' ? 1.4 : .95;
-      if(c.id !== 'cloud'){ const a = Math.atan2(c.v.z, c.v.x); T.az = Math.abs(c.v.x) + Math.abs(c.v.z) > .03 ? a : T.az; } T.el = c.id === 'head' || c.id === 'cloud' ? .35 : .12; }
+      if(c.id !== 'cloud'){ const a = Math.atan2(c.v.z, c.v.x); T.az = Math.abs(c.v.x) + Math.abs(c.v.z) > .03 ? a : T.az; } T.el = c.id === 'head' ? .35 : .12; }
     st.reset = reset;
     let drag = null;
     stage.addEventListener('pointerdown', e => { st.auto = false; drag = {x:e.clientX, y:e.clientY, az:T.az, el:T.el}; stage.setPointerCapture(e.pointerId); stage.classList.add('is-drag'); e.stopPropagation(); });

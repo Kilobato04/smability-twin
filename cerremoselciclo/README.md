@@ -26,7 +26,7 @@ Página: `/cerremoselciclo/` (mismo sitio de Netlify que el gemelo y los reels).
 ## Lámina «Combo SMAA + CHAAK en 3D» (después de SMAWA, en 30 y 45 min)
 - `combo3d.js`: carga three.js r128 y los modelos de `../models/` (smaa, chaak, montaje) una lámina antes.
 - Materiales tomados de las fotos del equipo real: carcasas gris mate con textura, cabezal blanco brillante, mástil y trípode galvanizados, soporte inoxidable, panel negro.
-- Logos en relieve: CHAAK (logo + smability.io + CHAAK en la tapa), SMAA (SMAA + logo al frente, smability.io en los costados).
+- Sin logos ni nombres en las carcasas (en el equipo real son muy discretos).
 - Arrastrar gira, rueda acerca, doble clic o «Vista inicial» regresa; gira solo hasta que lo tocas.
 - 7 callouts que siguen al equipo y se ocultan cuando la pieza queda detrás; clic en uno acerca la cámara.
 - Si WebGL falla, se muestra `img/combo_render.jpg`.
