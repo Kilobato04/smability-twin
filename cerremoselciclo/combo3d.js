@@ -35,35 +35,46 @@
     float vn(vec3 x){ vec3 i = floor(x), f = fract(x); f = f*f*(3.0-2.0*f);
       return mix(mix(mix(h3(i),h3(i+vec3(1,0,0)),f.x), mix(h3(i+vec3(0,1,0)),h3(i+vec3(1,1,0)),f.x),f.y),
                  mix(mix(h3(i+vec3(0,0,1)),h3(i+vec3(1,0,1)),f.x), mix(h3(i+vec3(0,1,1)),h3(i+vec3(1,1,1)),f.x),f.y), f.z); }`;
-  function grain(m, o){ o = Object.assign({freq:900, bump:.25, col:.06, cells:0, cellCol:0}, o); const F = o.freq.toFixed(1);
+  function grain(m, o){ o = Object.assign({freq:900, bump:.25, col:.06, cells:0, cellCol:0, dimple:0, back:null}, o); const F = o.freq.toFixed(1);
     m.onBeforeCompile = sh => {
-      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWP;')
-        .replace('#include <project_vertex>', '#include <project_vertex>\nvWP = (modelMatrix*vec4(transformed,1.0)).xyz;');
-      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vWP;' + NOISE)
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWP;\nvarying vec3 vWN;')
+        .replace('#include <project_vertex>', '#include <project_vertex>\nvWP = (modelMatrix*vec4(transformed,1.0)).xyz;\nvWN = normalize(mat3(modelMatrix)*objectNormal);');
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vWP;\nvarying vec3 vWN;' + NOISE)
         .replace('#include <color_fragment>', `#include <color_fragment>
           diffuseColor.rgb *= 1.0 + (vn(vWP*${F})-.5)*${o.col.toFixed(3)};
           ${o.cells ? `diffuseColor.rgb *= 1.0 + (vn(floor(vWP*${o.cells.toFixed(1)})*1.7 + .3)-.5)*${o.cellCol.toFixed(3)};` : ''}`)
         .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
           { vec3 p = vWP*${F}; float e = .5;
             vec3 gr = vec3(vn(p+vec3(e,0,0))-vn(p), vn(p+vec3(0,e,0))-vn(p), vn(p+vec3(0,0,e))-vn(p));
+            ${o.dimple ? `if(vWN.y > 0.0){ vec2 q = vWP.xz*${o.dimple.toFixed(1)}; q.x += .5*floor(q.y); vec2 d = fract(q) - .5; float r = length(d);
+              gr += vec3(d.x, 0.0, d.y)*(5.0*smoothstep(.45, .12, r)); }` : ''}
             normal = normalize(normal - ${o.bump.toFixed(3)}*(mat3(viewMatrix)*gr)); }`);
+      if(o.back) sh.fragmentShader = sh.fragmentShader.replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
+          if(vWN.y < 0.0){ roughnessFactor = ${o.back.rough.toFixed(2)}; diffuseColor.rgb = vec3(${o.back.col}); }`)
+        .replace('#include <lights_physical_fragment>', `#include <lights_physical_fragment>
+          #ifdef CLEARCOAT
+          if(vWN.y < 0.0) material.clearcoat = 0.0;
+          #endif`);
     };
     return m; }
   function materials(){
     const M = {
       carcasa: grain(new THREE.MeshStandardMaterial({color:0x65686d, roughness:.92, metalness:0, envMapIntensity:.8}), {freq:1500, bump:.45, col:.09}),
       tapa:    grain(new THREE.MeshStandardMaterial({color:0x6b6e73, roughness:.9,  metalness:0, envMapIntensity:.8}), {freq:1500, bump:.45, col:.09}),
-      blanco:  grain(new THREE.MeshPhysicalMaterial({color:0xe9e8f0, roughness:.3, metalness:0, clearcoat:.4, clearcoatRoughness:.25}), {freq:300, bump:.04, col:.015}),
+      blanco:  grain(new THREE.MeshPhysicalMaterial({color:0xeeedf6, roughness:.2, metalness:0, clearcoat:.85, clearcoatRoughness:.12}), {freq:300, bump:.02, col:.01}),   // plástico blanco brillante, leve tono lavanda
       galv:    grain(new THREE.MeshStandardMaterial({color:0xaeb3b9, roughness:.38, metalness:1}), {freq:120, bump:.02, col:.03, cells:40, cellCol:.12}),
-      inox:    grain(new THREE.MeshStandardMaterial({color:0xd2d6da, roughness:.26, metalness:1}), {freq:2400, bump:.05, col:.04}),
-      alum:    grain(new THREE.MeshStandardMaterial({color:0xc9cdd2, roughness:.34, metalness:1}), {freq:1800, bump:.06, col:.05}),
-      panel:   grain(new THREE.MeshPhysicalMaterial({color:0x15171b, roughness:.42, metalness:.1, clearcoat:.6, clearcoatRoughness:.35}), {freq:600, bump:.08, col:.05}),
+      // soporte del panel: aluminio fresado (claro, con marcas finas)
+      soporte: grain(new THREE.MeshStandardMaterial({color:0xd3d6d9, roughness:.32, metalness:1}), {freq:3000, bump:.035, col:.05}),
+      // caja de batería: aluminio extruido con acabado satinado (gris claro, poco brillo)
+      alum:    grain(new THREE.MeshStandardMaterial({color:0xbfc3c7, roughness:.55, metalness:.9}), {freq:2200, bump:.05, col:.04}),
+      // panel solar: frente negro con hoyuelos y barniz; reverso negro mate
+      panel:   grain(new THREE.MeshPhysicalMaterial({color:0x0e0f11, roughness:.28, metalness:.05, clearcoat:0, envMapIntensity:.7}), {freq:600, bump:.12, col:.04, dimple:330, back:{rough:.85, col:'.012, .013, .016'}}),
       tornillo: new THREE.MeshStandardMaterial({color:0xcfd3d8, roughness:.3, metalness:1}),
       hueco:    new THREE.MeshStandardMaterial({color:0x0b0c0e, roughness:.95}),
     };
     for(const k in M) M[k].color.convertSRGBToLinear();
     return M; }
-  const MAP = { smaa_top:'carcasa', smaa_bottom:'tapa', soporte_panel_smaa:'inox', panel_solar_smaa:'panel', bateria_smaa:'alum',
+  const MAP = { smaa_top:'carcasa', smaa_bottom:'tapa', soporte_panel_smaa:'soporte', panel_solar_smaa:'panel', bateria_smaa:'alum',
     tornillos_bateria_smaa:'tornillo', tornillos_mango_smaa:'tornillo', tornillos_panel_smaa:'tornillo',
     estacion_chaak_sensorsolido:'blanco', cabezal_superior_rosca_soporte:'blanco', cople_rosca_soporte:'galv', tubo_soporte_soporte:'galv',
     tubo_soporte_barreno3:'hueco', cople_rosca_base_soporte:'galv', tapa_carcasa_chaak:'tapa', base_carcasa_chaak:'carcasa',

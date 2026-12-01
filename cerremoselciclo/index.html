@@ -116,6 +116,10 @@ h3{font-size:.82rem;font-family:var(--mono);font-weight:600;letter-spacing:.14em
 .cards--2{grid-template-columns:repeat(2,minmax(0,1fr))}.cards--3{grid-template-columns:repeat(3,minmax(0,1fr))}.cards--4{grid-template-columns:repeat(4,minmax(0,1fr))}
 .card{--c:var(--accent);position:relative;overflow:hidden;min-width:0;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:18px 18px 16px}
 .card-num{font-family:var(--mono);font-size:.8rem;color:var(--c);letter-spacing:.1em;margin-bottom:8px;display:block;text-transform:uppercase}
+.numbered{counter-reset:num}
+.numbered>.card,.numbered>div{counter-increment:num;position:relative}
+.numbered>.card::after,.numbered>div::after{content:counter(num, decimal-leading-zero);position:absolute;top:10px;right:14px;font:800 clamp(2rem,3vw,2.7rem)/1 Inter,sans-serif;letter-spacing:-.02em;color:transparent;-webkit-text-stroke:1.4px var(--c,var(--accent));opacity:.75;pointer-events:none}
+.numbered>.card{padding-right:76px}.numbered>div{padding-right:72px!important}
 .card h4{font-size:.98rem;font-weight:650;line-height:1.3;margin-bottom:6px}
 .card p,.card li{font-size:.86rem;line-height:1.5;color:var(--text-2)}
 .card ul{list-style:none;display:grid;gap:5px;margin-top:4px}
@@ -485,7 +489,7 @@ body.media .bar:hover{opacity:1}
       <span class="kicker rv" style="--i:0">00 · Por qué</span>
       <h2 class="rv" style="--i:1">El aire, el agua y la lluvia cambian por calle. Los datos no llegan a esa escala.</h2>
       <p class="lead rv" style="--i:2">Las redes oficiales son pocas y caras, y sus datos rara vez llegan a la persona que tiene que decidir: si sale a correr, si llena la cisterna o si espera a que pase la tormenta.</p>
-      <div class="cards cards--3">
+      <div class="cards cards--3 numbered">
         <div class="card rv" style="--i:3;--c:var(--c-aire)"><span class="card-num">Pocas estaciones</span><h4>Cobertura escasa</h4><p>Muchas ciudades de Latinoamérica tienen pocas estaciones de referencia, o ninguna.</p></div>
         <div class="card rv" style="--i:4;--c:var(--c-clima)"><span class="card-num">Clima extremo</span><h4>Tormentas sin aviso local</h4><p>La lluvia intensa se forma y se va en minutos, en zonas de pocos kilómetros.</p></div>
         <div class="card rv" style="--i:5;--c:var(--c-agua)"><span class="card-num">Agua</span><h4>Cisternas a ciegas</h4><p>Nadie sabe cuánta agua le queda hasta que se acaba.</p></div>
@@ -614,7 +618,7 @@ body.media .bar:hover{opacity:1}
         <span class="kicker rv" style="--i:0">02 · Modelos · CDMX</span>
         <h2 class="rv" style="--i:1">Toda la ciudad, cada minuto: aire y lluvia</h2>
         <p class="lead rv" style="--i:2">SMAA OS combina nuestros equipos con fuentes abiertas y corre en vivo dos modelos para la Ciudad de México.</p>
-        <div class="measures rv" style="--i:3">
+        <div class="measures numbered rv" style="--i:3">
           <div style="--c:var(--c-aire)"><b>Aire</b><span>Índice de calidad del aire por zona, con el contaminante que manda</span></div>
           <div style="--c:var(--c-clima)"><b>Lluvia</b><span>Celdas de lluvia que avanzan con el viento y su intensidad</span></div>
         </div>
@@ -648,7 +652,7 @@ body.media .bar:hover{opacity:1}
   },
   <i class="k">"alerta"</i>: <i class="s">"lluvia_moderada"</i>
 }</pre></div>
-          <div class="measures" style="margin-top:14px">
+          <div class="measures numbered" style="margin-top:14px">
             <div><b>Cómo</b><span>REST y JSON con llave de acceso; por coordenada o por estación; historial para análisis</span></div>
             <div><b>Alertas</b><span>Webhooks: avisamos a tu sistema cuando el aire empeora o se acerca una tormenta</span></div>
             <div><b>Cobertura</b><span>CDMX hoy; cada red nueva (como Guatemala) se suma a la misma API</span></div>
@@ -783,7 +787,7 @@ body.media .bar:hover{opacity:1}
     <div class="panel panel--full">
       <span class="kicker rv" style="--i:0">04 · Socios estratégicos</span>
       <h2 class="rv" style="--i:1">Academia que valida, ciudades que adoptan</h2>
-      <div class="cards cards--3">
+      <div class="cards cards--3 numbered">
         <div class="card rv" style="--i:2"><img src="img/logo_ibero.png" alt="Universidad Iberoamericana Ciudad de México" style="height:70px;margin-bottom:14px"><h4>IBERO CDMX</h4><p>Campus instrumentado con redes de aire, clima y agua. Patente de SMAA micro en conjunto.</p></div>
         <div class="card rv" style="--i:3"><img src="img/logo_landivar.png" alt="Universidad Rafael Landívar" style="height:54px;margin:8px 0 22px"><h4>Universidad Rafael Landívar</h4><p>Socio estratégico en Guatemala para el despliegue y la operación de la red.</p></div>
         <div class="card rv" style="--i:4"><img src="img/logo_epic.png" alt="EPIC · Energy Policy Institute, University of Chicago" style="height:44px;margin:13px 0 27px"><h4>EPIC · U. de Chicago</h4><p>Fondo de Calidad del Aire, cohorte 2026: financia la red de 15 nodos en Guatemala.</p></div>
@@ -838,20 +842,6 @@ body.media .bar:hover{opacity:1}
   </section>
 
   <!-- LOGOS -->
-  <section class="slide" id="s-preguntas" data-deck="both" data-layout="cover" data-title="Preguntas" data-view="overview">
-    <div class="panel panel--cover">
-      <span class="kicker rv" style="--i:0">Gracias</span>
-      <h1 class="rv" style="--i:1">¿Preguntas?</h1>
-      <p class="cover-sub rv" style="--i:2">smability.io · AIreGPT · modelos &amp; APIs · gemelo digital</p>
-      <div class="qa-qrs rv" style="--i:3">
-        <a class="qa" href="https://t.me/airegptcdmx_bot" target="_blank" rel="noopener"><div class="qr" data-qr="bot"></div><b>Prueba AIreGPT</b><span>Telegram · @airegptcdmx_bot</span></a>
-        <a class="qa" href="https://wa.me/526181386121" target="_blank" rel="noopener"><div class="qr" data-qr="waH"></div><b>Horacio Jiménez</b><span>Cofundador y CEO</span><span>horaciojimenez@smability.io</span></a>
-        <a class="qa" href="https://wa.me/525519591531" target="_blank" rel="noopener"><div class="qr" data-qr="waO"></div><b>Octavio Jiménez</b><span>Cofundador · Operaciones y Crecimiento</span><span>octaviojimenez@smability.io</span></a>
-      </div>
-    </div>
-  </section>
-
-  <!-- REEL CIERRE -->
   <section class="slide" id="s-fin" data-deck="both" data-layout="cover" data-title="Cerremos el ciclo" data-view="overview">
     <div class="panel panel--cover" style="width:min(1180px,100%)">
       <span class="kicker rv" style="--i:0">Smability · 3 de diciembre de 2026</span>
@@ -875,6 +865,21 @@ body.media .bar:hover{opacity:1}
       </div>
     </div>
   </section>
+
+  <section class="slide" id="s-preguntas" data-deck="both" data-layout="cover" data-title="Preguntas" data-view="overview">
+    <div class="panel panel--cover">
+      <span class="kicker rv" style="--i:0">Gracias</span>
+      <h1 class="rv" style="--i:1">¿Preguntas?</h1>
+      <p class="cover-sub rv" style="--i:2">smability.io · AIreGPT · modelos &amp; APIs · gemelo digital</p>
+      <div class="qa-qrs rv" style="--i:3">
+        <a class="qa" href="https://t.me/airegptcdmx_bot" target="_blank" rel="noopener"><div class="qr" data-qr="bot"></div><b>Prueba AIreGPT</b><span>Telegram · @airegptcdmx_bot</span></a>
+        <a class="qa" href="https://wa.me/526181386121" target="_blank" rel="noopener"><div class="qr" data-qr="waH"></div><b>Horacio Jiménez</b><span>Cofundador y CEO</span><span>horaciojimenez@smability.io</span></a>
+        <a class="qa" href="https://wa.me/525519591531" target="_blank" rel="noopener"><div class="qr" data-qr="waO"></div><b>Octavio Jiménez</b><span>Cofundador · Operaciones y Crecimiento</span><span>octaviojimenez@smability.io</span></a>
+      </div>
+    </div>
+  </section>
+
+  <!-- REEL CIERRE -->
 </main>
 
 <div class="index" id="index" role="menu" aria-label="Índice"></div>
