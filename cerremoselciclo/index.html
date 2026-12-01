@@ -117,8 +117,8 @@ h3{font-size:.82rem;font-family:var(--mono);font-weight:600;letter-spacing:.14em
 .card{--c:var(--accent);position:relative;overflow:hidden;min-width:0;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:18px 18px 16px}
 .card-num{font-family:var(--mono);font-size:.8rem;color:var(--c);letter-spacing:.1em;margin-bottom:8px;display:block;text-transform:uppercase}
 .numbered{counter-reset:num}
-.numbered>.card,.numbered>div{counter-increment:num;position:relative}
-.numbered>.card::after,.numbered>div::after{content:counter(num, decimal-leading-zero);position:absolute;top:10px;right:14px;font:800 clamp(2rem,3vw,2.7rem)/1 Inter,sans-serif;letter-spacing:-.02em;color:transparent;-webkit-text-stroke:1.4px var(--c,var(--accent));opacity:.75;pointer-events:none}
+.numbered>.card,.numbered>div,.numbered>.dev{counter-increment:num;position:relative}
+.numbered>.card::after,.numbered>div::after,.numbered>.dev::after{content:counter(num, decimal-leading-zero);position:absolute;top:10px;right:14px;font:800 clamp(2rem,3vw,2.7rem)/1 Inter,sans-serif;letter-spacing:-.02em;color:transparent;-webkit-text-stroke:1.4px var(--c,var(--accent));opacity:.75;pointer-events:none}
 .bignum{position:absolute;top:10px;right:14px;font:800 clamp(2rem,3vw,2.7rem)/1 Inter,sans-serif;letter-spacing:-.02em;color:transparent;-webkit-text-stroke:1.4px var(--c,var(--accent));opacity:.75;pointer-events:none}
 .cycle>.stage{padding-right:66px}
 .numbered>.card{padding-right:76px}.numbered>div{padding-right:72px!important}
@@ -509,7 +509,7 @@ body.media .bar:hover{opacity:1}
         <a class="btn-primary rv" style="--i:2" href="https://smability-digitaltwin.netlify.app/" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2 3 7v10l9 5 9-5V7z"/><path d="M3 7l9 5 9-5M12 12v10"/></svg>Gemelo digital</a>
       </div>
       <p class="lead rv" style="--i:2">Todos comparten la misma columna: celular con SIM incluida, nube en AWS, SMAA OS y AIreGPT. Se instalan solos o juntos en el mismo tubo.</p>
-      <div class="devices">
+      <div class="devices numbered">
         <button class="dev rv" style="--i:3;--c:var(--c-aire)" data-go="s-smaa"><div class="ph"><img src="img/smaa.png" alt="SMAA con su panel solar sobre el tubo"></div><div><span>Aire</span><b>SMAA</b><p>PM2.5, PM10, gases y ruido. Incluye SMAA micro: calor, partículas y NO₂.</p></div></button>
         <button class="dev rv" style="--i:4;--c:var(--c-clima)" data-go="s-chaak"><div class="ph"><img src="img/chaak.png" alt="CHAAK: sensor meteorológico en lo alto del tubo"></div><div><span>Clima y lluvia</span><b>CHAAK</b><p>Viento, lluvia por radar, radiación, temperatura, humedad y presión.</p></div></button>
         <button class="dev rv" style="--i:5;--c:var(--c-agua)" data-go="s-smawa"><div class="ph"><img src="img/smawa.png" alt="SMAWA con su sonda de nivel"></div><div><span>Agua</span><b>SMAWA</b><p>Nivel de cisternas, litros y días de autonomía, al centímetro.</p></div></button>
