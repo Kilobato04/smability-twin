@@ -22,3 +22,11 @@ Página: `/cerremoselciclo/` (mismo sitio de Netlify que el gemelo y los reels).
 - Mapas de Ibero y Guatemala: abren solos un nodo destacado y giran despacio; se detienen al tocar el mapa.
 - Lámina de modelos: mapa en vivo embebido desde https://rainappcdmx.netlify.app/ (se dibuja a 820 px mínimo para que cargue en modo escritorio); tecla R = captura del 30/11.
 - Video del teléfono (lámina de modelos): se reproduce una vez al entrar; botón para pausar/continuar/repetir y barra para recorrerlo.
+
+## Lámina «Combo SMAA + CHAAK en 3D» (después de SMAWA, en 30 y 45 min)
+- `combo3d.js`: carga three.js r128 y los modelos de `../models/` (smaa, chaak, montaje) una lámina antes.
+- Materiales tomados de las fotos del equipo real: carcasas gris mate con textura, cabezal blanco brillante, mástil y trípode galvanizados, soporte inoxidable, panel negro.
+- Logos en relieve: CHAAK (logo + smability.io + CHAAK en la tapa), SMAA (SMAA + logo al frente, smability.io en los costados).
+- Arrastrar gira, rueda acerca, doble clic o «Vista inicial» regresa; gira solo hasta que lo tocas.
+- 7 callouts que siguen al equipo y se ocultan cuando la pieza queda detrás; clic en uno acerca la cámara.
+- Si WebGL falla, se muestra `img/combo_render.jpg`.

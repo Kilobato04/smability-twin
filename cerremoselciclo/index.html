@@ -237,6 +237,32 @@ a.win--shot{display:flex;text-decoration:none;color:inherit;cursor:pointer}
 
 /* reels */
 .slide[data-layout="media"]{padding:0}
+/* combo 3D */
+.slide[data-layout="c3"]{padding:0}
+.c3{position:absolute;inset:0;pointer-events:none}
+.c3-stage{position:absolute;inset:0;pointer-events:auto;cursor:grab;touch-action:none}
+.c3-stage.is-drag{cursor:grabbing}
+.c3-stage canvas{display:block;width:100%;height:100%}
+.c3-lines{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
+.c3-ln{fill:none;stroke-width:1.4;stroke-dasharray:3 4}
+.c3-dot{filter:drop-shadow(0 0 6px currentColor)}
+.c3-labels{position:absolute;inset:0;pointer-events:none}
+.c3-co{position:absolute;left:0;top:0;width:250px;text-align:left;padding:10px 14px 11px;border-radius:12px;background:rgba(8,14,27,.82);border:1px solid rgba(255,255,255,.12);border-left:3px solid var(--cc);
+  backdrop-filter:blur(8px);color:var(--text);cursor:pointer;font:inherit;display:flex;flex-direction:column;gap:2px;box-shadow:0 10px 28px rgba(0,0,0,.4);transition:border-color .2s,background .2s;will-change:transform}
+.c3-co.is-left{border-left:1px solid rgba(255,255,255,.12);border-right:3px solid var(--cc);text-align:right}
+.c3-co:hover{background:rgba(15,25,45,.92)}
+.c3-k{font-family:var(--mono);font-size:.72rem;letter-spacing:.14em;text-transform:uppercase;color:var(--cc)}
+.c3-co b{font-size:.98rem;font-weight:600;line-height:1.25}
+.c3-s{font-size:.8rem;color:var(--text-3);line-height:1.3}
+.c3-head{position:absolute;left:var(--gutter);top:var(--top);width:min(330px,28vw);pointer-events:auto}
+.c3-head h2{font-size:clamp(1.5rem,2.4vw,2.1rem)}
+.c3-hint{margin-top:14px;display:flex;flex-direction:column;gap:10px;align-items:flex-start;font-size:.8rem;color:var(--text-3)}
+.c3-load{position:absolute;inset:0;display:grid;place-items:center;font-family:var(--mono);font-size:.8rem;letter-spacing:.14em;text-transform:uppercase;color:var(--text-3);pointer-events:none;transition:opacity .6s}
+.c3--ready .c3-load{opacity:0}
+.c3-fb{position:absolute;inset:0;display:none;place-items:center;padding:var(--top) var(--gutter) var(--bottom) calc(var(--gutter) + min(330px,28vw) + 40px)}
+.c3-fb img{max-height:100%;max-width:100%;object-fit:contain;border-radius:16px}
+.c3--fb .c3-fb{display:grid}.c3--fb .c3-load,.c3--fb .c3-stage{display:none}
+@media (max-width:900px){.c3-head{position:relative;left:auto;top:auto;width:auto;margin:var(--top) var(--gutter) 0}.c3-co{width:190px}}
 .media{position:absolute;inset:0;background:#000}
 .media iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
 .media-next{position:absolute;right:18px;bottom:18px;z-index:5;opacity:.35;transition:opacity .3s}
@@ -547,6 +573,22 @@ body.media .bar:hover{opacity:1}
   </section>
 
   <!-- GEMELO (solo 45) -->
+  <section class="slide" id="s-combo" data-deck="both" data-layout="c3" data-title="Combo SMAA + CHAAK en 3D" data-part="1" data-view="none">
+    <div class="c3">
+      <div class="c3-stage" id="c3-stage" aria-label="Modelo 3D del combo SMAA + CHAAK: arrastra para girarlo"></div>
+      <svg class="c3-lines" aria-hidden="true"></svg>
+      <div class="c3-labels"></div>
+      <div class="c3-head panel rv" style="--i:1">
+        <span class="kicker">01 · Hardware · combo</span>
+        <h2>SMAA y CHAAK en un solo tubo</h2>
+        <p class="lead">Aire y clima en el mismo punto, con su propia energía y su propia conexión. Se instala en una azotea en una mañana.</p>
+        <div class="c3-hint"><span>Arrastra para girar · rueda para acercar · clic en una etiqueta</span><button type="button" class="btn-ghost" data-c3-reset>Vista inicial</button></div>
+      </div>
+      <div class="c3-load">Cargando modelo 3D…</div>
+      <div class="c3-fb"><img src="img/combo_render.jpg" alt="Combo SMAA + CHAAK sobre su trípode"></div>
+    </div>
+  </section>
+
   <section class="slide" id="s-gemelo" data-deck="45" data-layout="live" data-title="Gemelo digital en vivo" data-part="1" data-view="none">
     <div class="live-wrap">
       <div class="live-side"><div class="panel">
@@ -842,6 +884,7 @@ body.media .bar:hover{opacity:1}
 </nav>
 
 <script src="qr.js"></script>
+<script src="combo3d.js"></script>
 <script>
 const CONFIG = {
   mapboxToken: 'pk.eyJ1Ijoia2lsb2JhdG8iLCJhIjoiY21jd2g2b3RzMDJiNDJxcTA0cTFhZmE4OCJ9.u5zPxYCxqEaF2jnj32l4ng',
@@ -1108,6 +1151,7 @@ function goTo(i, {instant=false} = {}){
   const nx = slides[i+1]; if(nx && nx.dataset.layout === 'live') activateWin(nx);
   if(sl.id === 's-chat') playChat();
   FX.set(sl.dataset.fx === 'airrain');
+  if(window.Combo3D){ if(slides[i+1] && slides[i+1].id === 's-combo') Combo3D.preload(); Combo3D.active(sl.id === 's-combo'); }
   requestAnimationFrame(fitWins); setTimeout(fitWins, 900);
   updCycle(i);
   document.querySelectorAll('.phonevid video').forEach(v => { if(sl.contains(v)){ try{ v.currentTime = 0; }catch(_){} v.play().catch(() => {}); } else v.pause(); });
@@ -1150,7 +1194,7 @@ document.addEventListener('keydown', e => {
 });
 let tx = null;
 addEventListener('touchstart', e => { tx = e.touches[0].clientX; }, {passive:true});
-addEventListener('touchend', e => { if(tx === null) return; const dx = e.changedTouches[0].clientX - tx; if(Math.abs(dx) > 60 && !e.target.closest('.win, .media, #map, .phonevid')) (dx < 0 ? next : prev)(); tx = null; }, {passive:true});
+addEventListener('touchend', e => { if(tx === null) return; const dx = e.changedTouches[0].clientX - tx; if(Math.abs(dx) > 60 && !e.target.closest('.win, .media, #map, .phonevid, .c3-stage, .c3-co')) (dx < 0 ? next : prev)(); tx = null; }, {passive:true});
 function fitWins(){ $$('.win[data-minw]').forEach(w => { const b = w.querySelector('.win-body'), f = b && b.querySelector('iframe'); if(!f) return;
   const W = b.clientWidth, H = b.clientHeight; if(!W) return; const k = Math.min(1, W / +w.dataset.minw);
   f.style.width = (W/k) + 'px'; f.style.height = (H/k) + 'px'; f.style.transform = k < 1 ? `scale(${k})` : ''; }); }
