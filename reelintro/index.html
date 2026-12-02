@@ -40,11 +40,14 @@ body.render #ctl,body.render #play,body.render #load{display:none!important}
 #play span{display:block;margin-top:10px;font:600 14px Inter,sans-serif;letter-spacing:.14em;color:#C7D2FF}
 #load{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);font:500 12px "JetBrains Mono",monospace;letter-spacing:.2em;color:#7C9BFF;z-index:4}
 #load[hidden]{display:none}
+#sb{position:fixed;inset:0;width:100%;height:100%;z-index:30;display:block;background:#000;cursor:pointer}
+#sb[hidden]{display:none}
 </style>
 </head>
 <body>
 <div id="stage"><div id="map" hidden></div><canvas id="gl" class="l"></canvas><canvas id="hud" class="l"></canvas></div>
 <div id="load">CARGANDO…</div>
+<canvas id="sb" hidden aria-label="Pantalla de espera: presiona espacio para iniciar"></canvas>
 <button id="play" type="button" aria-label="Reproducir" hidden><div><svg width="96" height="96" viewBox="0 0 96 96"><circle cx="48" cy="48" r="46" fill="rgba(0,43,173,.85)" stroke="#9FB2FF" stroke-width="2"/><path d="M39 30l30 18-30 18z" fill="#fff"/></svg><span id="playLbl">REPRODUCIR · 1:18</span></div></button>
 <div id="ctl">
   <button id="bPlay" type="button" aria-label="Reproducir o pausar">▶</button>
@@ -55,7 +58,7 @@ body.render #ctl,body.render #play,body.render #load{display:none!important}
   <button id="bVoz" type="button" aria-label="Voz en off" aria-pressed="true">VOZ</button>
   <button id="bFs" type="button" aria-label="Pantalla completa">⛶</button>
   <span class="t" id="tOut">0:00 / 1:18</span>
-  <span class="t" id="ver" title="versión del reel" style="min-width:0;opacity:.55">v22</span>
+  <span class="t" id="ver" title="versión del reel" style="min-width:0;opacity:.55">v23</span>
   <input id="scrub" type="range" min="0" max="78" step="0.02" value="0" aria-label="Posición">
 </div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -1088,6 +1091,122 @@ function play(){ if(cur >= CONFIG.duration) cur = 0;
   const m = MUSIC[curKey()]; if(m && m.src && !muted){ try{ m.currentTime = cur; }catch(_){} m.play().catch(()=>{}); }   // arranca dentro del toque
   unlockAudio(); setPlaying(true); }
 $("play").onclick = play;
+
+/* ================= v23 · modo de espera (?espera=1) =================
+   Barras de color en bucle mientras llega la gente → espacio → cuenta «AL AIRE EN 00:10» →
+   2.6 s de cambio de canal (estática, CH 03, destellos) → arranca el reel.
+   El sonido (tono de prueba de 1 kHz, estática, chasquidos, zumbido de 60 Hz) se genera con Web Audio. */
+const SB = (() => {
+  const on = Q.get("espera") === "1" && !RENDER_MODE;
+  const S = { on, ready:false, state: on ? "wait" : "done", t0:0, pend:false, go(){ if(S.pend) finish(); } };
+  if(!on) return S;
+  const cv = $("sb"), g = cv.getContext("2d"); cv.hidden = false; $("play").hidden = true;
+  const IMG = ["../cerremoselciclo/img/fb_mapa.jpg", "../cerremoselciclo/video/airegpt_tormenta.jpg", "../cerremoselciclo/img/combo_render.jpg"]
+    .map(u => { const i = new Image(); i.src = u; return i; });
+  const noise = document.createElement("canvas"); noise.width = 240; noise.height = 136; const nx = noise.getContext("2d"), nd = nx.createImageData(240, 136);
+  let W = 0, H = 0, DPR = 1;
+  function size(){ DPR = Math.min(2, devicePixelRatio || 1); W = innerWidth; H = innerHeight; cv.width = W*DPR; cv.height = H*DPR; g.setTransform(DPR,0,0,DPR,0,0); }
+  size(); addEventListener("resize", size);
+
+  /* ---------- audio ---------- */
+  let AC = null, A = {};
+  function audio(){
+    if(AC){ if(AC.state === "suspended") AC.resume(); return; }
+    try{ AC = new (window.AudioContext || window.webkitAudioContext)(); }catch(_){ return; }
+    const out = AC.createGain(); out.gain.value = .9; out.connect(AC.destination);
+    // tono de prueba
+    const osc = AC.createOscillator(); osc.frequency.value = 1000; const tg = AC.createGain(); tg.gain.value = 0; osc.connect(tg).connect(out); osc.start();
+    // estática: ruido blanco filtrado como bocina de tele
+    const len = AC.sampleRate*2, buf = AC.createBuffer(1, len, AC.sampleRate), d = buf.getChannelData(0); for(let i = 0; i < len; i++) d[i] = Math.random()*2 - 1;
+    const src = AC.createBufferSource(); src.buffer = buf; src.loop = true;
+    const bp = AC.createBiquadFilter(); bp.type = "bandpass"; bp.frequency.value = 2600; bp.Q.value = .55;
+    const lp = AC.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = 7500;
+    const ng = AC.createGain(); ng.gain.value = 0; src.connect(bp).connect(lp).connect(ng).connect(out); src.start();
+    // chasquidos
+    const src2 = AC.createBufferSource(); src2.buffer = buf; src2.loop = true; src2.playbackRate.value = .73;
+    const hp = AC.createBiquadFilter(); hp.type = "highpass"; hp.frequency.value = 2500; const cg = AC.createGain(); cg.gain.value = 0; src2.connect(hp).connect(cg).connect(out); src2.start();
+    // zumbido eléctrico
+    const hum = AC.createOscillator(); hum.frequency.value = 60; const hum2 = AC.createOscillator(); hum2.frequency.value = 120;
+    const hg = AC.createGain(); hg.gain.value = 0; hum.connect(hg); hum2.connect(hg); hg.connect(out); hum.start(); hum2.start();
+    A = { tg, ng, cg, hg };
+    level(S.state === "wait" ? "wait" : "count");
+  }
+  function ramp(node, v, dt){ if(!node) return; const t = AC.currentTime; node.gain.cancelScheduledValues(t); node.gain.setValueAtTime(node.gain.value, t); node.gain.linearRampToValueAtTime(v, t + dt); }
+  function level(st){ if(!AC) return;
+    if(st === "wait"){ ramp(A.tg, .012, .4); ramp(A.ng, 0, .2); ramp(A.hg, 0, .2); }
+    if(st === "count"){ ramp(A.tg, .05, .3); }
+    if(st === "flick"){ ramp(A.tg, 0, .05); ramp(A.ng, .2, .15); ramp(A.hg, .02, .2); }
+    if(st === "off"){ ramp(A.tg, 0, .1); ramp(A.ng, 0, .35); ramp(A.hg, 0, .3); ramp(A.cg, 0, .1); }
+  }
+  let crackT = 0; function crackles(){ if(!AC || S.state !== "flick") return; const t = AC.currentTime;
+    A.cg.gain.setValueAtTime(.35 + Math.random()*.35, t); A.cg.gain.exponentialRampToValueAtTime(.001, t + .03 + Math.random()*.05);
+    A.ng.gain.setTargetAtTime(.14 + Math.random()*.12, t, .05);                       // la señal va y viene, como al mover la antena
+    crackT = setTimeout(crackles, 60 + Math.random()*180); }
+
+  /* ---------- control ---------- */
+  function start(){ if(S.state !== "wait") return; audio(); unlockAudio(); S.state = "count"; S.t0 = performance.now(); level("count"); }
+  function finish(){ S.pend = false; S.state = "done"; cv.hidden = true; level("off"); play(); }
+  cv.addEventListener("click", () => { audio(); unlockAudio(); });
+  addEventListener("keydown", e => {
+    if(S.state === "done") return;
+    if(e.key === " " || e.key === "Enter"){ e.preventDefault(); e.stopImmediatePropagation(); start(); }
+    else if(!["ArrowRight","ArrowLeft","PageDown","PageUp","f","F"].includes(e.key)) audio();
+  }, true);
+  S.start = start; window.REEL_STANDBY = S;
+
+  /* ---------- dibujo ---------- */
+  const BARS = ["#c0c0c0","#c0c000","#00c0c0","#00c000","#c000c0","#c00000","#0000c0"];
+  const MID = ["#0000c0","#131313","#c000c0","#131313","#00c0c0","#131313","#c0c0c0"];
+  const mono = s => `600 ${s}px "JetBrains Mono", ui-monospace, monospace`, sans = (w,s) => `${w} ${s}px Inter, Arial, sans-serif`;
+  const two = n => String(n).padStart(2, "0");
+  function bars(){
+    const bw = W/7, h1 = H*.66, h2 = H*.075;
+    BARS.forEach((c,i) => { g.fillStyle = c; g.fillRect(Math.floor(i*bw), 0, Math.ceil(bw)+1, h1); });
+    MID.forEach((c,i) => { g.fillStyle = c; g.fillRect(Math.floor(i*bw), h1, Math.ceil(bw)+1, h2); });
+    const y = h1 + h2, hb = H - y, q = W/28;
+    [["#00214c",5],["#ffffff",5],["#32006a",5],["#131313",7],["#090909",1.33],["#131313",1.34],["#1d1d1d",1.33],["#131313",2]].reduce((x,[c,w]) => { g.fillStyle = c; g.fillRect(x, y, w*q + 1, hb); return x + w*q; }, 0);
+  }
+  function band(title, sub, right, big){
+    const bh = Math.max(96, H*.2), y = H*.5 - bh/2, pad = Math.max(28, W*.04);
+    g.fillStyle = "rgba(4,8,20,.88)"; g.fillRect(0, y, W, bh);
+    g.fillStyle = "#22d3ee"; g.fillRect(0, y, W, 3); g.fillRect(0, y + bh - 3, W, 3);
+    const fs = Math.max(13, Math.min(W, H*1.9)*.017);
+    g.textBaseline = "middle"; g.fillStyle = "#7dd3fc"; g.font = mono(fs*.9); g.fillText("SMABILITY  ·  CERREMOS EL CICLO  ·  3 DIC 2026", pad, y + bh*.26);
+    g.fillStyle = "#fff"; g.font = sans(800, big ? fs*3.1 : fs*2.4); g.fillText(title, pad, y + bh*.6);
+    if(sub){ g.fillStyle = "#94a3b8"; g.font = sans(500, fs); g.fillText(sub, pad, y + bh*.86); }
+    if(right){ g.textAlign = "right"; g.fillStyle = "#e2e8f0"; g.font = mono(big ? fs*3.1 : fs*2.4); g.fillText(right, W - pad, y + bh*.58); g.textAlign = "left"; }
+  }
+  function staticFx(a){
+    const d = nd.data; for(let i = 0; i < d.length; i += 4){ const v = Math.random()*255; d[i] = d[i+1] = d[i+2] = v*.92; d[i+3] = 255; }
+    nx.putImageData(nd, 0, 0); g.globalAlpha = a; g.imageSmoothingEnabled = false; g.drawImage(noise, 0, 0, W, H); g.imageSmoothingEnabled = true; g.globalAlpha = 1;
+  }
+  function frame(now){
+    if(S.state === "done"){ return; }
+    requestAnimationFrame(frame);
+    g.fillStyle = "#000"; g.fillRect(0, 0, W, H);
+    if(S.state === "wait"){
+      bars(); const d = new Date();
+      band("EN BREVE INICIAMOS", AC ? "Presiona espacio para iniciar" : "Clic para activar el sonido · espacio para iniciar", `${two(d.getHours())}:${two(d.getMinutes())}:${two(d.getSeconds())}`);
+    } else if(S.state === "count"){
+      const el = (now - S.t0)/1000, left = Math.max(0, 10 - el);
+      bars(); band("AL AIRE EN", null, `00:${two(Math.ceil(left))}`, true);
+      if(el >= 10){ S.state = "flick"; S.t0 = now; level("flick"); clearTimeout(crackT); crackles(); }
+    } else if(S.state === "flick"){
+      const el = (now - S.t0)/1000;
+      staticFx(1);
+      const slots = [[.45,.85],[1.1,1.5],[1.7,2.05]];                 // destellos: mapa, bot, combo
+      slots.forEach(([a,b], i) => { if(el > a && el < b && IMG[i].complete && IMG[i].naturalWidth){
+        const im = IMG[i], r = Math.max(W/im.naturalWidth, H/im.naturalHeight)*1.02, w = im.naturalWidth*r, h = im.naturalHeight*r, roll = ((el - a)/(b - a))*H*.12;
+        g.globalAlpha = .82; g.drawImage(im, (W - w)/2 + (Math.random() - .5)*14, (H - h)/2 - roll, w, h); g.globalAlpha = 1; staticFx(.35);
+        g.fillStyle = "rgba(0,0,0,.18)"; for(let y = 0; y < H; y += 4) g.fillRect(0, y, W, 2); } });
+      const fs = Math.max(26, H*.075); g.font = `700 ${fs}px "JetBrains Mono", monospace`; g.textAlign = "right"; g.textBaseline = "top";
+      g.fillStyle = "rgba(0,0,0,.5)"; g.fillText("CH 03", W*.94 + 3, H*.07 + 3); g.fillStyle = "#39ff6a"; g.fillText("CH 03", W*.94, H*.07); g.textAlign = "left";
+      if(el >= 2.6){ clearTimeout(crackT); if(S.ready) finish(); else { S.pend = true; S.state = "hold"; } }
+    } else if(S.state === "hold"){ staticFx(1); const fs = Math.max(26, H*.075); g.font = `700 ${fs}px "JetBrains Mono", monospace`; g.textAlign = "right"; g.textBaseline = "top"; g.fillStyle = "#39ff6a"; g.fillText("CH 03", W*.94, H*.07); g.textAlign = "left"; }                     // el reel aún carga: se queda en estática
+  }
+  requestAnimationFrame(frame);
+  return S;
+})();
 $("bPlay").onclick = ()=>{ playing ? setPlaying(false) : play(); };
 $("bLang").onclick = ()=>{ LANG = LANG === "es" ? "en" : "es"; document.documentElement.lang = LANG; fit(); };
 $("bFmt").onclick = ()=>{ fmtManual = true; FMT = FMT === "v" ? "h" : "v"; fit(); };
@@ -1107,7 +1226,8 @@ function ready(){
   Promise.resolve(document.fonts && document.fonts.ready).then(()=>{
     $("load").hidden = true; document.documentElement.lang = LANG; fit();
     if(RENDER_MODE){ window.REEL = { ready:true, duration:CONFIG.duration, seek(t){ render(t); return true; } }; return; }
-    if(Q.get("autoplay") === "1") play(); else $("play").hidden = false;
+    SB.ready = true;
+    if(SB.on) SB.go(); else if(Q.get("autoplay") === "1") play(); else $("play").hidden = false;
     requestAnimationFrame(t=>{ last = t; loop(t); });
   });
 }
