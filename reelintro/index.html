@@ -60,7 +60,7 @@ body.render #ctl,body.render #play,body.render #load{display:none!important}
   <button id="bVoz" type="button" aria-label="Voz en off" aria-pressed="true">VOZ</button>
   <button id="bFs" type="button" aria-label="Pantalla completa">⛶</button>
   <span class="t" id="tOut">0:00 / 1:18</span>
-  <span class="t" id="ver" title="versión del reel" style="min-width:0;opacity:.55">v25</span>
+  <span class="t" id="ver" title="versión del reel" style="min-width:0;opacity:.55">v26</span>
   <input id="scrub" type="range" min="0" max="78" step="0.02" value="0" aria-label="Posición">
 </div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -638,50 +638,46 @@ function drawTuning(t, w, h){
   g.globalAlpha = on*.14; g.fillStyle = "#000"; for(let y=0;y<h;y+=4) g.fillRect(0, y, w, 2);
   g.restore();
 }
-/* v24: la estática de entrada llena toda la pantalla, también las franjas fuera del formato */
+/* v26: la estática y la onda (inicio y cierre) llenan toda la pantalla.
+   El lienzo de las franjas se dibuja a la misma resolución que el cuadro del reel y el navegador lo escala igual,
+   así el grano, las líneas y la barra que rueda son idénticos dentro y fuera del formato. */
 const EDGE = $("edge"), eg = EDGE.getContext("2d"), ENZ = document.createElement("canvas"), enz = ENZ.getContext("2d"); let ENZI = null;
 function drawEdge(t){
   if(RENDER_MODE) return;
-  const W0 = innerWidth, H0 = innerHeight; if(EDGE.width !== W0 || EDGE.height !== H0){ EDGE.width = W0; EDGE.height = H0; }
-  const on = 1 - ease(seg(t, 7.2, 8.6));
-  eg.clearRect(0, 0, W0, H0); if(on <= 0) return;
-  eg.globalAlpha = on; eg.fillStyle = "#020611"; eg.fillRect(0, 0, W0, H0);
-  const snow = 1 - ease(seg(t, 2.2, 6.0));
-  { const w = W(), h = H(), sc = Math.min(W0/w, H0/h), ox = (W0 - w*sc)/2, oy = (H0 - h*sc)/2, bx = w*sc/240, by = h*sc/136;
-    if(snow > .01){   // mismo tamaño de grano y misma rejilla que la estática del centro
-      const cols = Math.ceil(W0/bx) + 2, rows = Math.ceil(H0/by) + 2;
-      if(ENZ.width !== cols || ENZ.height !== rows){ ENZ.width = cols; ENZ.height = rows; ENZI = enz.createImageData(cols, rows); }
-      const fr = Math.floor(t*30), Rr = rng(fr*104729 + 7), d = ENZI.data; for(let i = 0; i < d.length; i += 4){ const v = Rr()*255; d[i] = v*.85; d[i+1] = v*.9; d[i+2] = v; d[i+3] = 255; }
-      enz.putImageData(ENZI, 0, 0); eg.imageSmoothingEnabled = false; eg.globalAlpha = on*snow*.55;
-      eg.drawImage(ENZ, ox - Math.ceil(ox/bx)*bx, oy - Math.ceil(oy/by)*by, cols*bx, rows*by); eg.imageSmoothingEnabled = true; }
-    // barra de sincronía que rueda, alineada con la del centro
-    eg.save(); eg.translate(ox, oy); eg.scale(sc, sc); eg.globalAlpha = on;
-    const roll = (t*.37 % 1)*h*1.3 - h*.15, gr = eg.createLinearGradient(0, roll-90, 0, roll+90);
-    gr.addColorStop(0,"rgba(160,180,255,0)"); gr.addColorStop(.5,`rgba(160,180,255,${.12*snow + .02})`); gr.addColorStop(1,"rgba(160,180,255,0)"); eg.fillStyle = gr; eg.fillRect(-ox/sc, roll-90, W0/sc, 180);
-    // líneas de barrido con el mismo paso que el centro
-    eg.globalAlpha = on*.14; eg.fillStyle = "#000"; for(let y = Math.floor(-oy/sc/4)*4; y < (H0 - oy)/sc; y += 4) eg.fillRect(-ox/sc, y, W0/sc, 2);
-    eg.restore(); }
-  /* la onda continúa en las franjas laterales mientras es senoide (se retira cuando se vuelve logo) */
-  const w = W(), h = H(), sc = Math.min(W0/w, H0/h), ox = (W0 - w*sc)/2, oy = (H0 - h*sc)/2;
-  const lock = ease(seg(t, .8, 4.0)), morph = eio(seg(t, 3.8, 5.6)), fr = Math.floor(t*30), vis = on*(1 - ease(seg(t, 3.8, 4.8)));
-  const extL = ox/(w*sc), extR = (W0 - ox - w*sc)/(w*sc);
-  if(vis > .01 && (extL > .005 || extR > .005)){
-    const S = Math.min(w, h)*(FMT === "v" ? .28 : .3), cy = h/2 - (FMT === "v" ? h*.04 : 0), N = 260, jitterAmp = (1 - lock)*h*.09, split = 14*(1 - morph) + 3*(1 - lock);
-    eg.save(); eg.translate(ox, oy); eg.scale(sc, sc); eg.globalAlpha = vis;
-    for(const [u0, u1] of [[-extL - .01, 0], [1, 1 + extR + .01]]){
-      if(u1 - u0 < .006) continue;
-      const i0 = Math.floor(u0*N), i1 = Math.ceil(u1*N);
+  const w = W(), h = H(), W0 = innerWidth, H0 = innerHeight, sc = Math.min(W0/w, H0/h), EW = Math.round(W0/sc), EH = Math.round(H0/sc), ox = (EW - w)/2, oy = (EH - h)/2;
+  if(EDGE.width !== EW || EDGE.height !== EH){ EDGE.width = EW; EDGE.height = EH; }
+  eg.setTransform(1, 0, 0, 1, 0, 0); eg.clearRect(0, 0, EW, EH);
+  let P = null;
+  if(t < 8.6){ const on = 1 - ease(seg(t, 7.2, 8.6)), snow = 1 - ease(seg(t, 2.2, 6.0));
+    P = { bg:"#020611", bgA:on, nA:on*snow*.55, roll:.12*snow + .02, rollA:on, scan:on*.14, fr:Math.floor(t*30), lock:ease(seg(t, .8, 4.0)), morph:eio(seg(t, 3.8, 5.6)),
+          wave:on*(1 - ease(seg(t, 3.8, 4.8))), cy:h/2 - (FMT === "v" ? h*.04 : 0) }; }
+  else if(t >= 72.55){ const end = ease(seg(t, 72.6, 73.0));
+    P = { bg:"rgb(0,3,14)", bgA:.94*end, nA:0, roll:0, rollA:0, scan:0, wave:0 };   // fondo de la tarjeta final, también en las franjas
+    if(t <= 74.55){ const tc = t - 72.6, snow = ease(seg(tc, -.05, .2))*(1 - ease(seg(tc, .5, 1.3)));
+      Object.assign(P, { nA:snow*.5, roll:.12*snow, rollA:1, scan:.14*(1 - ease(seg(t, 74.1, 74.5))), fr:Math.floor(t*30), lock:ease(seg(tc, .1, .95)), morph:eio(seg(tc, .85, 1.65)),
+        wave:(1 - ease(seg(t, 74.25, 74.5)))*ease(seg(tc, -.05, .15))*(1 - ease(seg(tc, .85, 1.4))), cy:endLogoGeom(w, h).cy }); } }
+  if(!P) return;
+  eg.translate(ox, oy);                                          // coordenadas del cuadro del reel
+  eg.globalAlpha = P.bgA; eg.fillStyle = P.bg; eg.fillRect(-ox, -oy, EW, EH);
+  if(P.nA > .005){ const bx = w/240, by = h/136, c0 = Math.ceil(ox/bx), r0 = Math.ceil(oy/by), cols = Math.ceil(EW/bx) + 2, rows = Math.ceil(EH/by) + 2;
+    if(ENZ.width !== cols || ENZ.height !== rows){ ENZ.width = cols; ENZ.height = rows; ENZI = enz.createImageData(cols, rows); }
+    const Rr = rng(P.fr*104729 + 7), d = ENZI.data; for(let i = 0; i < d.length; i += 4){ const v = Rr()*255; d[i] = v*.85; d[i+1] = v*.9; d[i+2] = v; d[i+3] = 255; }
+    enz.putImageData(ENZI, 0, 0); eg.imageSmoothingEnabled = false; eg.globalAlpha = P.nA; eg.drawImage(ENZ, -c0*bx, -r0*by, cols*bx, rows*by); eg.imageSmoothingEnabled = true; }
+  if(P.rollA > 0 && P.roll > 0){ const roll = (t*.37 % 1)*h*1.3 - h*.15, gr = eg.createLinearGradient(0, roll-90, 0, roll+90);
+    gr.addColorStop(0,"rgba(160,180,255,0)"); gr.addColorStop(.5,`rgba(160,180,255,${P.roll})`); gr.addColorStop(1,"rgba(160,180,255,0)"); eg.globalAlpha = P.rollA; eg.fillStyle = gr; eg.fillRect(-ox, roll-90, EW, 180); }
+  if(P.wave > .01 && ox > 2){                                    // la onda sigue en las franjas mientras es senoide
+    const N = 260, jitterAmp = (1 - P.lock)*h*.09, split = 14*(1 - P.morph) + 3*(1 - P.lock), ext = ox/w + .01;
+    eg.globalAlpha = P.wave;
+    for(const [u0, u1] of [[-ext, 0], [1, 1 + ext]]){ const i0 = Math.floor(u0*N), i1 = Math.ceil(u1*N);
       for(const [off, col] of [[-split, "rgba(255,60,90,.75)"], [split, "rgba(60,220,255,.75)"], [0, "#ffffff"]]){
         eg.beginPath();
-        for(let i = i0; i <= i1; i++){ const u = i/N, k = 2*Math.PI*u*lerp(5.5, 1, lock);
-          const y = cy + Math.sin(k + t*(1 - lock)*9)*h*lerp(.16, .1, lock) + (hash(i*3.1 + fr) - .5)*jitterAmp + Math.sin(u*60 + t*30)*h*.012*(1-lock);
+        for(let i = i0; i <= i1; i++){ const u = i/N, k = 2*Math.PI*u*lerp(5.5, 1, P.lock);
+          const y = P.cy + Math.sin(k + t*(1 - P.lock)*9)*h*lerp(.16, .1, P.lock) + (hash(i*3.1 + P.fr) - .5)*jitterAmp + Math.sin(u*60 + t*30)*h*.012*(1 - P.lock);
           i === i0 ? eg.moveTo(u*w + off, y) : eg.lineTo(u*w + off, y); }
-        eg.strokeStyle = col; eg.lineWidth = 3 + Math.max(0, 2 - 3*morph); eg.lineCap = "round";
-        eg.globalCompositeOperation = off ? "lighter" : "source-over"; eg.shadowColor = "rgba(120,160,255,.9)"; eg.shadowBlur = off ? 0 : 18; eg.stroke();
-      }
-    }
-    eg.restore(); eg.globalCompositeOperation = "source-over"; eg.shadowBlur = 0;
-  }
+        eg.strokeStyle = col; eg.lineWidth = 3 + Math.max(0, 2 - 3*P.morph); eg.lineCap = "round";
+        eg.globalCompositeOperation = off ? "lighter" : "source-over"; eg.shadowColor = "rgba(120,160,255,.9)"; eg.shadowBlur = off ? 0 : 18; eg.stroke(); } }
+    eg.globalCompositeOperation = "source-over"; eg.shadowBlur = 0; }
+  if(P.scan > 0){ eg.globalAlpha = P.scan; eg.fillStyle = "#000"; for(let y = -Math.ceil(oy/4)*4; y < EH - oy; y += 4) eg.fillRect(-ox, y, EW, 2); }
   eg.globalAlpha = 1;
 }
 function drawSpaced(s, cx, y, sp){ const ws = [...s].map(c=> g.measureText(c).width), tot = ws.reduce((a,b)=>a+b,0) + sp*(s.length-1); let x = cx - tot/2; g.textAlign = "left"; [...s].forEach((c,i)=>{ g.fillText(c, x, y); x += ws[i] + sp; }); g.textAlign = "center"; }
