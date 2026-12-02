@@ -433,7 +433,7 @@ body.media .bar:hover{opacity:1}
 <main class="deck" id="deck">
 
   <!-- REEL INTRO -->
-  <section class="slide" id="s-reel1" data-deck="both" data-layout="media" data-title="Reel de apertura" data-view="none" data-reel="../reelintro/?lang=es">
+  <section class="slide" id="s-reel1" data-deck="both" data-layout="media" data-title="Reel de apertura" data-view="none" data-reel="../reelintro/?lang=es&amp;espera=1">
     <div class="media"><iframe title="Reel de apertura" allow="autoplay; fullscreen"></iframe>
       <button class="btn-ghost media-next" type="button" data-next>Continuar →</button></div>
   </section>
@@ -1192,6 +1192,8 @@ $('#btn-next').addEventListener('click', next); $('#btn-prev').addEventListener(
 function toggleFullscreen(){ if(!document.fullscreenElement) document.documentElement.requestFullscreen?.().catch(()=>{}); else document.exitFullscreen?.(); }
 $('#btn-fs').addEventListener('click', toggleFullscreen);
 document.addEventListener('keydown', e => {
+  { const sl = slides[current], f = sl && sl.id === 's-reel1' && sl.querySelector('iframe'), sb = f && (() => { try{ return f.contentWindow.REEL_STANDBY; }catch(_){ return null; } })();
+    if(sb && sb.state === 'wait' && (e.key === ' ' || e.key === 'Enter')){ e.preventDefault(); sb.start(); return; } }   // espera del reel: espacio arranca la cuenta
   if(e.target.closest('input, textarea, select')) return;
   switch(e.key){
     case 'ArrowRight': case 'PageDown': e.preventDefault(); next(); break;

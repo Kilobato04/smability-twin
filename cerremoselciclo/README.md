@@ -30,3 +30,4 @@ Página: `/cerremoselciclo/` (mismo sitio de Netlify que el gemelo y los reels).
 - Arrastrar gira, rueda acerca, doble clic o «Vista inicial» regresa; gira solo hasta que lo tocas.
 - 7 callouts que siguen al equipo y se ocultan cuando la pieza queda detrás; clic en uno acerca la cámara.
 - Si WebGL falla, se muestra `img/combo_render.jpg`.
+- Lámina 1: el reel intro abre en modo de espera (barras de color). Clic = activa el sonido (tono bajo); espacio = cuenta de 10 s, cambio de canal y arranca el reel.
