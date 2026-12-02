@@ -1240,7 +1240,7 @@ const SB = (() => {
     g.fillStyle = "#000"; g.fillRect(0, 0, W, H);
     if(S.state === "wait"){
       bars(); const d = new Date();
-      band("EN BREVE INICIAMOS", AC ? "Presiona espacio para iniciar" : "Clic para activar el sonido · espacio para iniciar", `${two(d.getHours())}:${two(d.getMinutes())}:${two(d.getSeconds())}`);
+      band("EN BREVE INICIAMOS", AC ? "Espacio para iniciar · F pantalla completa" : "Clic para activar el sonido · espacio para iniciar · F pantalla completa", `${two(d.getHours())}:${two(d.getMinutes())}:${two(d.getSeconds())}`);
     } else if(S.state === "count"){
       const el = (now - S.t0)/1000, left = Math.max(0, 10 - el);
       bars(); band("AL AIRE EN", null, `00:${two(Math.ceil(left))}`, true);
