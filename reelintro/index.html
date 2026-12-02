@@ -60,7 +60,7 @@ body.render #ctl,body.render #play,body.render #load{display:none!important}
   <button id="bVoz" type="button" aria-label="Voz en off" aria-pressed="true">VOZ</button>
   <button id="bFs" type="button" aria-label="Pantalla completa">⛶</button>
   <span class="t" id="tOut">0:00 / 1:18</span>
-  <span class="t" id="ver" title="versión del reel" style="min-width:0;opacity:.55">v24</span>
+  <span class="t" id="ver" title="versión del reel" style="min-width:0;opacity:.55">v25</span>
   <input id="scrub" type="range" min="0" max="78" step="0.02" value="0" aria-label="Posición">
 </div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -639,7 +639,7 @@ function drawTuning(t, w, h){
   g.restore();
 }
 /* v24: la estática de entrada llena toda la pantalla, también las franjas fuera del formato */
-const EDGE = $("edge"), eg = EDGE.getContext("2d");
+const EDGE = $("edge"), eg = EDGE.getContext("2d"), ENZ = document.createElement("canvas"), enz = ENZ.getContext("2d"); let ENZI = null;
 function drawEdge(t){
   if(RENDER_MODE) return;
   const W0 = innerWidth, H0 = innerHeight; if(EDGE.width !== W0 || EDGE.height !== H0){ EDGE.width = W0; EDGE.height = H0; }
@@ -647,7 +647,20 @@ function drawEdge(t){
   eg.clearRect(0, 0, W0, H0); if(on <= 0) return;
   eg.globalAlpha = on; eg.fillStyle = "#020611"; eg.fillRect(0, 0, W0, H0);
   const snow = 1 - ease(seg(t, 2.2, 6.0));
-  if(snow > .01){ eg.imageSmoothingEnabled = false; eg.globalAlpha = on*snow*.55; eg.drawImage(NZ, 0, 0, W0, H0); eg.imageSmoothingEnabled = true; }
+  { const w = W(), h = H(), sc = Math.min(W0/w, H0/h), ox = (W0 - w*sc)/2, oy = (H0 - h*sc)/2, bx = w*sc/240, by = h*sc/136;
+    if(snow > .01){   // mismo tamaño de grano y misma rejilla que la estática del centro
+      const cols = Math.ceil(W0/bx) + 2, rows = Math.ceil(H0/by) + 2;
+      if(ENZ.width !== cols || ENZ.height !== rows){ ENZ.width = cols; ENZ.height = rows; ENZI = enz.createImageData(cols, rows); }
+      const fr = Math.floor(t*30), Rr = rng(fr*104729 + 7), d = ENZI.data; for(let i = 0; i < d.length; i += 4){ const v = Rr()*255; d[i] = v*.85; d[i+1] = v*.9; d[i+2] = v; d[i+3] = 255; }
+      enz.putImageData(ENZI, 0, 0); eg.imageSmoothingEnabled = false; eg.globalAlpha = on*snow*.55;
+      eg.drawImage(ENZ, ox - Math.ceil(ox/bx)*bx, oy - Math.ceil(oy/by)*by, cols*bx, rows*by); eg.imageSmoothingEnabled = true; }
+    // barra de sincronía que rueda, alineada con la del centro
+    eg.save(); eg.translate(ox, oy); eg.scale(sc, sc); eg.globalAlpha = on;
+    const roll = (t*.37 % 1)*h*1.3 - h*.15, gr = eg.createLinearGradient(0, roll-90, 0, roll+90);
+    gr.addColorStop(0,"rgba(160,180,255,0)"); gr.addColorStop(.5,`rgba(160,180,255,${.12*snow + .02})`); gr.addColorStop(1,"rgba(160,180,255,0)"); eg.fillStyle = gr; eg.fillRect(-ox/sc, roll-90, W0/sc, 180);
+    // líneas de barrido con el mismo paso que el centro
+    eg.globalAlpha = on*.14; eg.fillStyle = "#000"; for(let y = Math.floor(-oy/sc/4)*4; y < (H0 - oy)/sc; y += 4) eg.fillRect(-ox/sc, y, W0/sc, 2);
+    eg.restore(); }
   /* la onda continúa en las franjas laterales mientras es senoide (se retira cuando se vuelve logo) */
   const w = W(), h = H(), sc = Math.min(W0/w, H0/h), ox = (W0 - w*sc)/2, oy = (H0 - h*sc)/2;
   const lock = ease(seg(t, .8, 4.0)), morph = eio(seg(t, 3.8, 5.6)), fr = Math.floor(t*30), vis = on*(1 - ease(seg(t, 3.8, 4.8)));
@@ -669,7 +682,6 @@ function drawEdge(t){
     }
     eg.restore(); eg.globalCompositeOperation = "source-over"; eg.shadowBlur = 0;
   }
-  eg.globalAlpha = on*.14; eg.fillStyle = "#000"; for(let y = 0; y < H0; y += 4) eg.fillRect(0, y, W0, 2);
   eg.globalAlpha = 1;
 }
 function drawSpaced(s, cx, y, sp){ const ws = [...s].map(c=> g.measureText(c).width), tot = ws.reduce((a,b)=>a+b,0) + sp*(s.length-1); let x = cx - tot/2; g.textAlign = "left"; [...s].forEach((c,i)=>{ g.fillText(c, x, y); x += ws[i] + sp; }); g.textAlign = "center"; }
@@ -1137,8 +1149,18 @@ const SB = (() => {
   const S = { on, ready:false, state: on ? "wait" : "done", t0:0, pend:false, go(){ if(S.pend) finish(); } };
   if(!on) return S;
   const cv = $("sb"), g = cv.getContext("2d"); cv.hidden = false; $("play").hidden = true;
-  const IMG = ["../cerremoselciclo/img/fb_mapa.jpg", "../cerremoselciclo/video/airegpt_tormenta.jpg", "../cerremoselciclo/img/combo_render.jpg"]
-    .map(u => { const i = new Image(); i.src = u; return i; });
+  const P = "../cerremoselciclo/", img = u => { const i = new Image(); i.src = P + u; return i; };
+  /* v25: 10 s de cambio de canal con destellos de toda la presentación */
+  const FLICK = 10;
+  const GL = [   // [inicio, duración, imágenes, etiqueta, modo]
+    [0.5, 1.0, [img("img/fb_mapa.jpg")], "MODELOS · AIRE Y LLUVIA", "cover"],
+    [1.8, 1.0, [img("img/smaa.png")], "SMAA · AIRE", "fit"],
+    [3.0, 1.0, [img("img/chaak.png")], "CHAAK · CLIMA", "fit"],
+    [4.2, 1.0, [img("img/smawa.png")], "SMAWA · AGUA", "fit"],
+    [5.4, 1.0, [img("video/airegpt_tormenta.jpg")], "AIreGPT · ALERTAS", "fit"],
+    [6.6, 1.0, [img("img/combo_render.jpg")], "SMAA + CHAAK", "fit"],
+    [7.8, 1.1, ["logo_ibero","logo_landivar","logo_epic","logo_iteso","logo_uam","logo_anahuac","logo_icaycc","logo_ucdavis","logo_itd"].map(n => img(`img/${n}.png`)), "RED UNIVERSITARIA", "row"],
+  ];
   const noise = document.createElement("canvas"); noise.width = 240; noise.height = 136; const nx = noise.getContext("2d"), nd = nx.createImageData(240, 136);
   let W = 0, H = 0, DPR = 1;
   function size(){ DPR = Math.min(2, devicePixelRatio || 1); W = innerWidth; H = innerHeight; cv.width = W*DPR; cv.height = H*DPR; g.setTransform(DPR,0,0,DPR,0,0); }
@@ -1176,7 +1198,7 @@ const SB = (() => {
   }
   let crackT = 0; function crackles(){ if(!AC || S.state !== "flick") return; const t = AC.currentTime;
     A.cg.gain.setValueAtTime(.35 + Math.random()*.35, t); A.cg.gain.exponentialRampToValueAtTime(.001, t + .03 + Math.random()*.05);
-    A.ng.gain.setTargetAtTime(.14 + Math.random()*.12, t, .05);                       // la señal va y viene, como al mover la antena
+    if(!S.sig) A.ng.gain.setTargetAtTime(.14 + Math.random()*.12, t, .05);                       // la señal va y viene, como al mover la antena
     crackT = setTimeout(crackles, 60 + Math.random()*180); }
 
   /* ---------- control ---------- */
@@ -1230,14 +1252,28 @@ const SB = (() => {
     } else if(S.state === "flick"){
       const el = (now - S.t0)/1000;
       staticFx(1);
-      const slots = [[.45,.85],[1.1,1.5],[1.7,2.05]];                 // destellos: mapa, bot, combo
-      slots.forEach(([a,b], i) => { if(el > a && el < b && IMG[i].complete && IMG[i].naturalWidth){
-        const im = IMG[i], r = Math.max(W/im.naturalWidth, H/im.naturalHeight)*1.02, w = im.naturalWidth*r, h = im.naturalHeight*r, roll = ((el - a)/(b - a))*H*.12;
-        g.globalAlpha = .82; g.drawImage(im, (W - w)/2 + (Math.random() - .5)*14, (H - h)/2 - roll, w, h); g.globalAlpha = 1; staticFx(.35);
-        g.fillStyle = "rgba(0,0,0,.18)"; for(let y = 0; y < H; y += 4) g.fillRect(0, y, W, 2); } });
+      let shown = null;
+      for(const gl of GL){ const [a, d, ims, label, mode] = gl; if(el <= a || el >= a + d) continue; shown = gl;
+        const k = (el - a)/d, roll = k*H*.1, jx = (Math.random() - .5)*14, fade = Math.min(1, k*6, (1 - k)*6);
+        g.fillStyle = `rgba(5,8,16,${.88*fade})`; g.fillRect(0, 0, W, H);
+        g.globalAlpha = fade;
+        if(mode === "row"){ const ok = ims.filter(i => i.complete && i.naturalWidth), hh = H*.13, gap = W*.035;
+          const ws = ok.map(i => i.naturalWidth*hh/i.naturalHeight), tot = ws.reduce((x, y) => x + y, 0) + gap*(ok.length - 1), sc = Math.min(1, W*.9/tot);
+          let x = (W - tot*sc)/2 + jx; ok.forEach((im, i) => { g.drawImage(im, x, H*.45 - hh*sc/2 - roll*.3, ws[i]*sc, hh*sc); x += (ws[i] + gap)*sc; }); }
+        else { const im = ims[0]; if(im.complete && im.naturalWidth){
+          const r = mode === "cover" ? Math.max(W/im.naturalWidth, H/im.naturalHeight)*1.02 : Math.min(W*.8/im.naturalWidth, H*.72/im.naturalHeight), w = im.naturalWidth*r, h = im.naturalHeight*r;
+          g.drawImage(im, (W - w)/2 + jx, (H - h)/2 - roll*(mode === "cover" ? 1 : .3), w, h); } }
+        g.globalAlpha = 1; staticFx(.2);
+        g.fillStyle = "rgba(0,0,0,.18)"; for(let y = 0; y < H; y += 4) g.fillRect(0, y, W, 2);
+        const fl = Math.max(16, H*.04); g.font = `700 ${fl}px "JetBrains Mono", monospace`; g.textBaseline = "bottom";
+        g.fillStyle = "rgba(0,0,0,.5)"; g.fillText(label, W*.06 + 2, H*.9 + 2); g.fillStyle = "#39ff6a"; g.fillText(label, W*.06, H*.9);
+      }
+      if(AC && S.sig !== !!shown){ S.sig = !!shown; A.ng.gain.setTargetAtTime(shown ? .08 : .2, AC.currentTime, .06); }   // la señal se limpia cuando hay imagen
+      if(el > 9.1){ const fl = Math.max(16, H*.04); g.font = `700 ${fl}px "JetBrains Mono", monospace`; g.textBaseline = "bottom";
+        if(Math.floor(el*3) % 2 === 0){ g.fillStyle = "#39ff6a"; g.fillText("SINTONIZANDO…", W*.06, H*.9); } }
       const fs = Math.max(26, H*.075); g.font = `700 ${fs}px "JetBrains Mono", monospace`; g.textAlign = "right"; g.textBaseline = "top";
       g.fillStyle = "rgba(0,0,0,.5)"; g.fillText("CH 03", W*.94 + 3, H*.07 + 3); g.fillStyle = "#39ff6a"; g.fillText("CH 03", W*.94, H*.07); g.textAlign = "left";
-      if(el >= 2.6){ clearTimeout(crackT); if(S.ready) finish(); else { S.pend = true; S.state = "hold"; } }
+      if(el >= FLICK){ clearTimeout(crackT); if(S.ready) finish(); else { S.pend = true; S.state = "hold"; } }
     } else if(S.state === "hold"){ staticFx(1); const fs = Math.max(26, H*.075); g.font = `700 ${fs}px "JetBrains Mono", monospace`; g.textAlign = "right"; g.textBaseline = "top"; g.fillStyle = "#39ff6a"; g.fillText("CH 03", W*.94, H*.07); g.textAlign = "left"; }                     // el reel aún carga: se queda en estática
   }
   requestAnimationFrame(frame);

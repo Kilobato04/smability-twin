@@ -76,3 +76,4 @@ y lecturas → los datos suben a AIreGPT → cierre.
 - v22 (30 nov): al terminar avisa a la página que lo contiene (la presentación pasa sola a la portada).
 - v23 (2 dic): modo de espera con ?espera=1 (barras de color en bucle con reloj, tono de 1 kHz y estática generados con Web Audio; espacio → cuenta «AL AIRE EN 00:10» → 2.6 s de cambio de canal con CH 03 y destellos → arranca el reel). La presentación lo abre así.
 - v24 (2 dic): la estática y la onda de entrada llenan toda la pantalla (también las franjas fuera del 16:9); tono de prueba más suave (espera 0.006, cuenta 0.025).
+- v25 (2 dic): cambio de canal de 10 s con destellos de la presentación (modelos, SMAA, CHAAK, SMAWA, AIreGPT, combo, red universitaria) y «SINTONIZANDO…»; la estática de las franjas laterales usa el mismo grano, barra y líneas que el centro.
