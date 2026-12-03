@@ -15,3 +15,18 @@
   [headers.values]
     Cache-Control = "public, max-age=86400"
     Content-Type = "model/gltf-binary"
+
+# Datos en vivo de SMAA para la lámina del combo (cerremoselciclo). Netlify hace de proxy:
+# el navegador llama a /api/smaa/latest en el mismo sitio, así no hay CORS y la URL de AWS no va en el JS.
+[[redirects]]
+  from = "/api/smaa/latest"
+  to = "https://jciiy1ok97.execute-api.us-east-1.amazonaws.com/default/getData?action=latest&deviceID=SMAA_017"
+  status = 200
+  force = true
+
+# CHAAK: misma idea cuando tengamos su URL
+# [[redirects]]
+#   from = "/api/chaak/latest"
+#   to = "https://.../getData?action=latest&deviceID=CHAAK_..."
+#   status = 200
+#   force = true

@@ -9,13 +9,58 @@
   const CALLOUTS = [
     {id:'head',  k:'CHAAK · cabezal',  t:'Viento, lluvia, temperatura, humedad y presión', s:'Ultrasónico y radar: 0 partes móviles', c:'var(--c-clima)', p:[0, 3.655, 0]},
     {id:'panel', k:'Panel solar',      t:'10 W',                                           s:'Energía solar para SMAA', c:'#facc15', p:[-.13, 3.33, -.02]},
-    {id:'smaa',  k:'SMAA · aire',      t:'PM2.5 por láser, gases y ruido',                 s:'Una lectura cada 1 a 5 min', c:'var(--c-aire)', p:[-.157, 3.175, 0]},
-    {id:'bat',   k:'Batería',          t:'72 Wh',                                          s:'3.8 días sin sol', c:'#cbd5e1', p:[-.08, 3.31, .139]},
+    {id:'smaa',  k:'SMAA · aire',      t:'', s:'', c:'var(--c-aire)', p:[-.157, 3.175, 0], live:true},
+    {id:'bat',   k:'Batería',          t:'72 Wh<span class="c3-batlive"></span>',          s:'3.8 días sin sol', c:'#cbd5e1', p:[-.08, 3.31, .139]},
     {id:'chaak', k:'CHAAK · carcasa',  t:'Electrónica sellada IP68',                       s:'Conectado a la corriente eléctrica', c:'var(--c-clima)', p:[.096, 3.09, 0]},
     {id:'mast',  k:'Mástil',           t:'Acero galvanizado',                              s:'Un solo tubo para los dos equipos', c:'#94a3b8', p:[.017, 2.42, 0]},
     {id:'cloud', k:'Conexión · celular 2G/4G', t:'Los datos llegan a la nube cada minuto', s:'SMAA OS en AWS → modelos → AIreGPT', c:'var(--accent)', p:[-.12, 3.16, -.0848], pulse:true},
   ];
   let st = null, loading = null, on = false;
+
+  /* ---------- datos en vivo de SMAA (proxy de Netlify: /api/smaa/latest → API de AWS) ---------- */
+  const LIVE = { url:'/api/smaa/latest', every:60000, zone:'San Miguel Chapultepec',
+    // último registro conocido: se usa solo si la API no responde y no hay nada guardado en el navegador
+    seed:{deviceID:'SMAA_017', pm25:43, pm10:93, temperature:18.7, humidity:46.7, noise:54.93, battery:69, timestamp:1796262577},
+    d:null, src:'seed', fetchedAt:0, timer:0, el:null, bat:null };
+  // Índice AIRE Y SALUD (NOM-172-SEMARNAT-2023), µg/m³. Lectura instantánea: indicativo.
+  const BANDS = { pm25:[15,33,79,130], pm10:[45,60,132,213] };
+  const CATS = [['Buena','#22c55e'],['Aceptable','#eab308'],['Mala','#f97316'],['Muy mala','#ef4444'],['Extremadamente mala','#a855f7']];
+  const cat = (k, v) => { const b = BANDS[k]; let i = 0; while(i < b.length && v > b[i]) i++; return CATS[i]; };
+  const num = (v, d=0) => (v === null || v === undefined || isNaN(+v)) ? '—' : (+v).toFixed(d);
+  const ago = s => s < 60 ? `${Math.max(0, Math.round(s))} s` : s < 3600 ? `${Math.round(s/60)} min` : s < 86400 ? `${(s/3600).toFixed(1).replace('.0','')} h` : `${Math.round(s/86400)} d`;
+  try{ const c = JSON.parse(localStorage.getItem('smaa-live') || 'null'); if(c && c.timestamp) { LIVE.d = c; LIVE.src = 'cache'; } }catch(e){}
+  if(!LIVE.d) LIVE.d = LIVE.seed;
+  function liveFetch(){
+    const ctl = new AbortController(); const to = setTimeout(() => ctl.abort(), 8000);
+    return fetch(LIVE.url, {cache:'no-store', signal:ctl.signal})
+      .then(r => r.ok ? r.json() : Promise.reject(r.status))
+      .then(j => { const d = j && (j.data || j); if(!d || d.pm25 === undefined) throw 0;
+        LIVE.d = d; LIVE.src = 'api'; LIVE.fetchedAt = Date.now();
+        try{ localStorage.setItem('smaa-live', JSON.stringify(d)); }catch(e){} })
+      .catch(() => { if(LIVE.src === 'api') LIVE.src = 'stale'; })
+      .finally(() => { clearTimeout(to); liveRender(); });
+  }
+  function liveRender(){
+    const el = LIVE.el; if(!el) return; const d = LIVE.d;
+    const ts = +d.timestamp || +d.receivedAt || 0, age = ts ? Date.now()/1000 - ts : 1e9;
+    const fresh = LIVE.src === 'api' && (d.online === true || age < 600);
+    const state = fresh ? 'live' : LIVE.src === 'api' ? 'old' : 'rec';
+    el.dataset.state = state;
+    const [c25, col25] = cat('pm25', +d.pm25), [c10, col10] = cat('pm10', +d.pm10);
+    el.style.setProperty('--aq', col25);
+    el.querySelector('.lv-st').textContent = state === 'live' ? 'EN VIVO' : state === 'old' ? `ÚLTIMO DATO HACE ${ago(age).toUpperCase()}` : 'REGISTRO RECIENTE';
+    el.querySelector('.lv-id').textContent = `${d.deviceID || 'SMAA'} · ${LIVE.zone}`;
+    el.querySelector('.lv-n').textContent = num(d.pm25);
+    el.querySelector('.lv-cat').textContent = c25;
+    el.querySelector('.lv-pm10').innerHTML = `<i style="background:${col10}"></i>PM10 <b>${num(d.pm10)}</b>`;
+    el.querySelector('.lv-t').innerHTML = `<b>${num(d.temperature, 1)}</b> °C`;
+    el.querySelector('.lv-h').innerHTML = `<b>${num(d.humidity)}</b> % HR`;
+    el.querySelector('.lv-db').innerHTML = `<b>${num(d.noise)}</b> dB`;
+    el.querySelector('.lv-ago').textContent = state === 'live' ? `actualizado hace ${ago(age)}` : state === 'old' ? 'la estación no ha reportado' : ts ? `registro del ${new Date(ts*1000).toLocaleString('es-MX', {day:'numeric', month:'short', hour:'2-digit', minute:'2-digit'})}` : '';
+    if(LIVE.bat) LIVE.bat.textContent = d.battery !== undefined ? ` · ${num(d.battery)} % ${state === 'live' ? 'ahora' : ''}`.trimEnd() : '';
+  }
+  function liveOn(v){ clearInterval(LIVE.timer); LIVE.timer = 0; if(v){ liveFetch(); LIVE.timer = setInterval(liveFetch, LIVE.every); } }
+  setInterval(() => { if(on) liveRender(); }, 1000);   // el "hace X s" corre solo
 
   const loadScript = src => new Promise((res, rej) => { const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = rej; document.head.appendChild(s); });
   function preload(){
@@ -190,12 +235,18 @@
     const svg = wrap.querySelector('.c3-lines'), box = wrap.querySelector('.c3-labels');
     CALLOUTS.forEach(c => {
       c.el = document.createElement('button'); c.el.type = 'button'; c.el.className = 'c3-co'; c.el.style.setProperty('--cc', c.c);
-      c.el.innerHTML = `<span class="c3-k">${c.k}</span><b>${c.t}</b><span class="c3-s">${c.s}</span>`;
+      if(c.live){ c.el.classList.add('c3-live'); c.el.innerHTML = `<span class="lv-top"><span class="lv-dot"></span><span class="lv-st">EN VIVO</span></span><span class="lv-id"></span>
+        <span class="lv-main"><span class="lv-lab">PM2.5<small>µg/m³</small></span><span class="lv-n">—</span><span class="lv-cat"></span></span>
+        <span class="lv-row"><span class="lv-pm10"></span><span class="lv-t"></span><span class="lv-h"></span><span class="lv-db"></span></span>
+        <span class="lv-foot"><span class="lv-ago"></span><span>índice indicativo</span></span>`; LIVE.el = c.el; }
+      else c.el.innerHTML = `<span class="c3-k">${c.k}</span><b>${c.t}</b><span class="c3-s">${c.s}</span>`;
+      if(c.id === 'bat') LIVE.bat = c.el.querySelector('.c3-batlive');
       c.el.addEventListener('click', e => { e.stopPropagation(); focusOn(c); }); box.appendChild(c.el);
       c.line = document.createElementNS('http://www.w3.org/2000/svg', 'path'); c.line.setAttribute('class', 'c3-ln'); c.line.style.stroke = c.c; svg.appendChild(c.line);
       c.dot = document.createElementNS('http://www.w3.org/2000/svg', 'circle'); c.dot.setAttribute('r', '4.5'); c.dot.setAttribute('class', 'c3-dot'); c.dot.style.fill = c.c; svg.appendChild(c.dot);
       c.v = new THREE.Vector3(...c.p); c.vis = 0;
     });
+    liveRender();
     const ray = new THREE.Raycaster(), tmp = new THREE.Vector3(), corners = [];
     for(const x of [-.25, .2]) for(const y of [BASE_Y + .55, 3.7]) for(const z of [-.2, .2]) corners.push(new THREE.Vector3(x, y, z));
     function layout(){
@@ -203,7 +254,7 @@
       // caja del combo en pantalla
       let L = 1e9, Rr = -1e9; for(const p of corners){ tmp.copy(p).applyMatrix4(COMBO.matrixWorld).project(cam); const x = (tmp.x*.5+.5)*W; L = Math.min(L, x); Rr = Math.max(Rr, x); }
       const cx = (L + Rr)/2, safeL = wrap.querySelector('.c3-head').getBoundingClientRect().right - stage.getBoundingClientRect().left + 24;
-      const colL = Math.max(safeL + 250, L - 36), colR = Math.min(W - 270, Rr + 36);
+      const wMax = Math.max(...CALLOUTS.map(c => c.el.offsetWidth || 250)), colL = Math.max(safeL + wMax, L - 36), colR = Math.min(W - wMax - 20, Rr + 36);
       const items = [];
       for(const c of CALLOUTS){
         const wp = tmp.copy(c.v).applyMatrix4(COMBO.matrixWorld), camDist = cam.position.distanceTo(wp);
@@ -211,7 +262,7 @@
         if(!c.free){ ray.set(cam.position, wp.clone().sub(cam.position).normalize()); const hit = ray.intersectObjects(meshes, false)[0]; if(hit && hit.distance < camDist - .025) visible = false; }
         const sp = wp.clone().project(cam), x = (sp.x*.5+.5)*W, y = (-sp.y*.5+.5)*H;
         if(sp.z > 1 || x < 0 || x > W || y < 0 || y > H) visible = false;
-        c.vis += ((visible ? 1 : 0) - c.vis)*Math.min(1, st.dt*10);
+        c.vis += ((visible ? 1 : (c.live ? .6 : 0)) - c.vis)*Math.min(1, st.dt*10);
         items.push({c, x, y, left: x < cx});
       }
       for(const side of [true, false]){
@@ -268,6 +319,6 @@
 
   window.Combo3D = {
     preload,
-    active(v){ on = v; if(v){ preload().then(() => { if(st && st.ready){ st.reset(true); st.loop(); } }); } }
+    active(v){ on = v; liveOn(v); if(v){ preload().then(() => { if(st && st.ready){ st.reset(true); st.loop(); } }); } }
   };
 })();
