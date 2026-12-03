@@ -34,6 +34,6 @@ Página: `/cerremoselciclo/` (mismo sitio de Netlify que el gemelo y los reels).
 
 ## v29 · Datos en vivo de SMAA en la lámina 09 (combo)
 - El callout de SMAA ahora es la tarjeta principal: EN VIVO · SMAA_017 · San Miguel Chapultepec, PM2.5 grande con su categoría del índice AIRE Y SALUD (indicativo), PM10, temperatura, humedad y ruido.
-- El callout de batería muestra el % en vivo.
+- La batería en vivo va en la fila de datos de la tarjeta de SMAA, con ícono (verde; rojo bajo 20 %). El callout de Batería queda fijo en 72 Wh.
 - Estados: verde «EN VIVO» (dato de menos de 10 min), ámbar «ÚLTIMO DATO HACE X», gris «REGISTRO RECIENTE» si la API no responde (usa el último dato guardado en el navegador).
 - Refresca cada 60 s mientras la lámina está activa. Llama a /api/smaa/latest, que Netlify reenvía a AWS (regla en netlify.toml).

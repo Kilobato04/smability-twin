@@ -10,7 +10,7 @@
     {id:'head',  k:'CHAAK · cabezal',  t:'Viento, lluvia, temperatura, humedad y presión', s:'Ultrasónico y radar: 0 partes móviles', c:'var(--c-clima)', p:[0, 3.655, 0]},
     {id:'panel', k:'Panel solar',      t:'10 W',                                           s:'Energía solar para SMAA', c:'#facc15', p:[-.13, 3.33, -.02]},
     {id:'smaa',  k:'SMAA · aire',      t:'', s:'', c:'var(--c-aire)', p:[-.157, 3.175, 0], live:true},
-    {id:'bat',   k:'Batería',          t:'72 Wh<span class="c3-batlive"></span>',          s:'3.8 días sin sol', c:'#cbd5e1', p:[-.08, 3.31, .139]},
+    {id:'bat',   k:'Batería',          t:'72 Wh',s:'3.8 días sin sol', c:'#cbd5e1', p:[-.08, 3.31, .139]},
     {id:'chaak', k:'CHAAK · carcasa',  t:'Electrónica sellada IP68',                       s:'Conectado a la corriente eléctrica', c:'var(--c-clima)', p:[.096, 3.09, 0]},
     {id:'mast',  k:'Mástil',           t:'Acero galvanizado',                              s:'Un solo tubo para los dos equipos', c:'#94a3b8', p:[.017, 2.42, 0]},
     {id:'cloud', k:'Conexión · celular 2G/4G', t:'Los datos llegan a la nube cada minuto', s:'SMAA OS en AWS → modelos → AIreGPT', c:'var(--accent)', p:[-.12, 3.16, -.0848], pulse:true},
@@ -21,7 +21,7 @@
   const LIVE = { url:'/api/smaa/latest', every:60000, zone:'San Miguel Chapultepec',
     // último registro conocido: se usa solo si la API no responde y no hay nada guardado en el navegador
     seed:{deviceID:'SMAA_017', pm25:43, pm10:93, temperature:18.7, humidity:46.7, noise:54.93, battery:69, timestamp:1796262577},
-    d:null, src:'seed', fetchedAt:0, timer:0, el:null, bat:null };
+    d:null, src:'seed', fetchedAt:0, timer:0, el:null };
   // Índice AIRE Y SALUD (NOM-172-SEMARNAT-2023), µg/m³. Lectura instantánea: indicativo.
   const BANDS = { pm25:[15,33,79,130], pm10:[45,60,132,213] };
   const CATS = [['Buena','#22c55e'],['Aceptable','#eab308'],['Mala','#f97316'],['Muy mala','#ef4444'],['Extremadamente mala','#a855f7']];
@@ -57,7 +57,8 @@
     el.querySelector('.lv-h').innerHTML = `<b>${num(d.humidity)}</b> % HR`;
     el.querySelector('.lv-db').innerHTML = `<b>${num(d.noise)}</b> dB`;
     el.querySelector('.lv-ago').textContent = state === 'live' ? `actualizado hace ${ago(age)}` : state === 'old' ? 'la estación no ha reportado' : ts ? `registro del ${new Date(ts*1000).toLocaleString('es-MX', {day:'numeric', month:'short', hour:'2-digit', minute:'2-digit'})}` : '';
-    if(LIVE.bat) LIVE.bat.textContent = d.battery !== undefined ? ` · ${num(d.battery)} % ${state === 'live' ? 'ahora' : ''}`.trimEnd() : '';
+    const b = +d.battery, bw = isNaN(b) ? 0 : Math.max(0, Math.min(100, b))*.14;
+    el.querySelector('.lv-bat').innerHTML = isNaN(b) ? '' : `<svg viewBox="0 0 22 12" aria-hidden="true"><rect x=".7" y=".7" width="17.6" height="10.6" rx="2.2" fill="none" stroke="currentColor" stroke-width="1.3"/><rect x="19" y="3.8" width="2.2" height="4.4" rx="1" fill="currentColor"/><rect x="2.4" y="2.4" width="${bw.toFixed(1)}" height="7.2" rx="1" fill="${b < 20 ? '#f87171' : '#4ade80'}"/></svg><b>${num(b)}</b> %`;
   }
   function liveOn(v){ clearInterval(LIVE.timer); LIVE.timer = 0; if(v){ liveFetch(); LIVE.timer = setInterval(liveFetch, LIVE.every); } }
   setInterval(() => { if(on) liveRender(); }, 1000);   // el "hace X s" corre solo
@@ -237,10 +238,9 @@
       c.el = document.createElement('button'); c.el.type = 'button'; c.el.className = 'c3-co'; c.el.style.setProperty('--cc', c.c);
       if(c.live){ c.el.classList.add('c3-live'); c.el.innerHTML = `<span class="lv-top"><span class="lv-dot"></span><span class="lv-st">EN VIVO</span></span><span class="lv-id"></span>
         <span class="lv-main"><span class="lv-lab">PM2.5<small>µg/m³</small></span><span class="lv-n">—</span><span class="lv-cat"></span></span>
-        <span class="lv-row"><span class="lv-pm10"></span><span class="lv-t"></span><span class="lv-h"></span><span class="lv-db"></span></span>
+        <span class="lv-row"><span class="lv-pm10"></span><span class="lv-t"></span><span class="lv-h"></span><span class="lv-db"></span><span class="lv-bat"></span></span>
         <span class="lv-foot"><span class="lv-ago"></span><span>índice indicativo</span></span>`; LIVE.el = c.el; }
       else c.el.innerHTML = `<span class="c3-k">${c.k}</span><b>${c.t}</b><span class="c3-s">${c.s}</span>`;
-      if(c.id === 'bat') LIVE.bat = c.el.querySelector('.c3-batlive');
       c.el.addEventListener('click', e => { e.stopPropagation(); focusOn(c); }); box.appendChild(c.el);
       c.line = document.createElementNS('http://www.w3.org/2000/svg', 'path'); c.line.setAttribute('class', 'c3-ln'); c.line.style.stroke = c.c; svg.appendChild(c.line);
       c.dot = document.createElementNS('http://www.w3.org/2000/svg', 'circle'); c.dot.setAttribute('r', '4.5'); c.dot.setAttribute('class', 'c3-dot'); c.dot.style.fill = c.c; svg.appendChild(c.dot);
