@@ -7,7 +7,7 @@
                  gltf:'https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js',
                  smaa:'../models/smaa.glb', chaak:'../models/chaak.glb', mount:'../models/montaje.glb' };
   const CALLOUTS = [
-    {id:'head',  k:'CHAAK · cabezal',  t:'Viento, lluvia, temperatura, humedad y presión', s:'Ultrasónico y radar: 0 partes móviles', c:'var(--c-clima)', p:[0, 3.655, 0]},
+    {id:'head',  k:'CHAAK · clima',    t:'', s:'', c:'var(--c-clima)', p:[0, 3.655, 0], live2:true},
     {id:'panel', k:'Panel solar',      t:'10 W',                                           s:'Energía solar para SMAA', c:'#facc15', p:[-.13, 3.33, -.02]},
     {id:'smaa',  k:'SMAA · aire',      t:'', s:'', c:'var(--c-aire)', p:[-.157, 3.175, 0], live:true},
     {id:'bat',   k:'Batería',          t:'72 Wh',s:'3.8 días sin sol', c:'#cbd5e1', p:[-.08, 3.31, .139]},
@@ -60,8 +60,49 @@
     const b = +d.battery, bw = isNaN(b) ? 0 : Math.max(0, Math.min(100, b))*.14;
     el.querySelector('.lv-bat').innerHTML = isNaN(b) ? '' : `<svg viewBox="0 0 22 12" aria-hidden="true"><rect x=".7" y=".7" width="17.6" height="10.6" rx="2.2" fill="none" stroke="currentColor" stroke-width="1.3"/><rect x="19" y="3.8" width="2.2" height="4.4" rx="1" fill="currentColor"/><rect x="2.4" y="2.4" width="${bw.toFixed(1)}" height="7.2" rx="1" fill="${b < 20 ? '#f87171' : '#4ade80'}"/></svg><b>${num(b)}</b> %`;
   }
-  function liveOn(v){ clearInterval(LIVE.timer); LIVE.timer = 0; if(v){ liveFetch(); LIVE.timer = setInterval(liveFetch, LIVE.every); } }
-  setInterval(() => { if(on) liveRender(); }, 1000);   // el "hace X s" corre solo
+
+  /* ---------- datos en vivo de CHAAK (proxy de Netlify: /api/chaak/latest) ---------- */
+  const CK = { url:'/api/chaak/latest', zone:'San Miguel Chapultepec', key:'chaak-live',
+    seed:{deviceID:'WS_900', temperature:17.01, humidity:59.29, pressure:784.07, wind_speed:0, wind_direction:65, solar_radiation:.5, precip_intensity:0, precip_accum:0, precip_type:0, battery:99, timestamp:1796310752},
+    d:null, src:'seed', el:null };
+  try{ const c = JSON.parse(localStorage.getItem(CK.key) || 'null'); if(c && c.timestamp) { CK.d = c; CK.src = 'cache'; } }catch(e){}
+  if(!CK.d) CK.d = CK.seed;
+  const RUMBO = ['N','NE','E','SE','S','SO','O','NO'];
+  const PTYPE = ['Sin lluvia','Lloviendo','Granizo','Lluvia y granizo'];
+  const batSvg = b => `<svg viewBox="0 0 22 12" aria-hidden="true"><rect x=".7" y=".7" width="17.6" height="10.6" rx="2.2" fill="none" stroke="currentColor" stroke-width="1.3"/><rect x="19" y="3.8" width="2.2" height="4.4" rx="1" fill="currentColor"/><rect x="2.4" y="2.4" width="${(Math.max(0, Math.min(100, b))*.14).toFixed(1)}" height="7.2" rx="1" fill="${b < 20 ? '#f87171' : '#4ade80'}"/></svg><b>${num(b)}</b> %`;
+  function ckFetch(){
+    const ctl = new AbortController(); const to = setTimeout(() => ctl.abort(), 8000);
+    return fetch(CK.url, {cache:'no-store', signal:ctl.signal})
+      .then(r => r.ok ? r.json() : Promise.reject(r.status))
+      .then(j => { const d = j && (j.data || j); if(!d || d.temperature === undefined) throw 0;
+        CK.d = d; CK.src = 'api'; try{ localStorage.setItem(CK.key, JSON.stringify(d)); }catch(e){} })
+      .catch(() => { if(CK.src === 'api') CK.src = 'stale'; })
+      .finally(() => { clearTimeout(to); ckRender(); });
+  }
+  function ckRender(){
+    const el = CK.el; if(!el) return; const d = CK.d;
+    const ts = +d.timestamp || +d.receivedAt || 0, age = ts ? Date.now()/1000 - ts : 1e9;
+    const state = CK.src === 'api' && (d.online === true || age < 600) ? 'live' : CK.src === 'api' ? 'old' : 'rec';
+    el.dataset.state = state;
+    const pi = +d.precip_intensity || 0, pt = +d.precip_type || 0, rain = pi > 0 || pt > 0;
+    el.classList.toggle('is-rain', rain);
+    el.querySelector('.lv-st').textContent = state === 'live' ? 'EN VIVO' : state === 'old' ? `ÚLTIMO DATO HACE ${ago(age).toUpperCase()}` : 'REGISTRO RECIENTE';
+    el.querySelector('.lv-id').textContent = `${d.deviceID || 'CHAAK'} · ${CK.zone}`;
+    el.querySelector('.lv-lab').innerHTML = rain ? 'Lluvia<small>mm/h</small>' : 'Temp.<small>°C</small>';
+    el.querySelector('.lv-n').textContent = rain ? num(pi, 1) : num(d.temperature, 1);
+    el.querySelector('.lv-cat').textContent = rain ? (PTYPE[pt] || PTYPE[1]) : PTYPE[0];
+    el.querySelector('.lv-sub').textContent = rain ? `${num(d.temperature, 1)} °C · acumulado ${num(d.precip_accum, 1)} mm` : `acumulado ${num(d.precip_accum, 1)} mm`;
+    const ws = +d.wind_speed, wd = +d.wind_direction, kmh = isNaN(ws) ? NaN : ws*3.6;
+    el.querySelector('.lv-w').innerHTML = isNaN(kmh) ? '' : kmh < 1 ? 'Viento <b>en calma</b>'
+      : `<svg viewBox="0 0 12 12" style="transform:rotate(${(wd + 180) % 360}deg)" aria-hidden="true"><path d="M6 1 L10 10 L6 8 L2 10 Z" fill="currentColor"/></svg><b>${num(kmh)}</b> km/h ${RUMBO[Math.round(((wd % 360) + 360) % 360 / 45) % 8]}`;
+    el.querySelector('.lv-h').innerHTML = `<b>${num(d.humidity)}</b> % HR`;
+    el.querySelector('.lv-p').innerHTML = `<b>${num(d.pressure)}</b> hPa`;
+    el.querySelector('.lv-sol').innerHTML = `<svg viewBox="0 0 12 12" aria-hidden="true"><circle cx="6" cy="6" r="2.4" fill="currentColor"/><g stroke="currentColor" stroke-width="1.1" stroke-linecap="round"><path d="M6 .8v1.4M6 9.8v1.4M.8 6h1.4M9.8 6h1.4M2.3 2.3l1 1M8.7 8.7l1 1M2.3 9.7l1-1M8.7 3.3l1-1"/></g></svg><b>${num(d.solar_radiation, +d.solar_radiation < 10 ? 1 : 0)}</b> W/m²`;
+    el.querySelector('.lv-bat').innerHTML = isNaN(+d.battery) ? '' : batSvg(+d.battery);
+    el.querySelector('.lv-ago').textContent = state === 'live' ? `actualizado hace ${ago(age)}` : state === 'old' ? 'la estación no ha reportado' : ts ? `registro del ${new Date(ts*1000).toLocaleString('es-MX', {day:'numeric', month:'short', hour:'2-digit', minute:'2-digit'})}` : '';
+  }
+  function liveOn(v){ clearInterval(LIVE.timer); LIVE.timer = 0; if(v){ const go = () => { liveFetch(); ckFetch(); }; go(); LIVE.timer = setInterval(go, LIVE.every); } }
+  setInterval(() => { if(on){ liveRender(); ckRender(); } }, 1000);   // el "hace X s" corre solo
 
   const loadScript = src => new Promise((res, rej) => { const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = rej; document.head.appendChild(s); });
   function preload(){
@@ -240,13 +281,17 @@
         <span class="lv-main"><span class="lv-lab">PM2.5<small>µg/m³</small></span><span class="lv-n">—</span><span class="lv-cat"></span></span>
         <span class="lv-row"><span class="lv-pm10"></span><span class="lv-t"></span><span class="lv-h"></span><span class="lv-db"></span><span class="lv-bat"></span></span>
         <span class="lv-foot"><span class="lv-ago"></span><span>índice indicativo</span></span>`; LIVE.el = c.el; }
+      else if(c.live2){ c.el.classList.add('c3-live','c3-ck'); c.el.innerHTML = `<span class="lv-top"><span class="lv-dot"></span><span class="lv-st">EN VIVO</span></span><span class="lv-id"></span>
+        <span class="lv-main"><span class="lv-lab"></span><span class="lv-n">—</span><span class="lv-cat"></span></span><span class="lv-sub"></span>
+        <span class="lv-row"><span class="lv-w"></span><span class="lv-h"></span><span class="lv-p"></span><span class="lv-sol"></span><span class="lv-bat"></span></span>
+        <span class="lv-foot"><span class="lv-ago"></span><span>CHAAK</span></span>`; CK.el = c.el; }
       else c.el.innerHTML = `<span class="c3-k">${c.k}</span><b>${c.t}</b><span class="c3-s">${c.s}</span>`;
       c.el.addEventListener('click', e => { e.stopPropagation(); focusOn(c); }); box.appendChild(c.el);
       c.line = document.createElementNS('http://www.w3.org/2000/svg', 'path'); c.line.setAttribute('class', 'c3-ln'); c.line.style.stroke = c.c; svg.appendChild(c.line);
       c.dot = document.createElementNS('http://www.w3.org/2000/svg', 'circle'); c.dot.setAttribute('r', '4.5'); c.dot.setAttribute('class', 'c3-dot'); c.dot.style.fill = c.c; svg.appendChild(c.dot);
       c.v = new THREE.Vector3(...c.p); c.vis = 0;
     });
-    liveRender();
+    liveRender(); ckRender();
     const ray = new THREE.Raycaster(), tmp = new THREE.Vector3(), corners = [];
     for(const x of [-.25, .2]) for(const y of [BASE_Y + .55, 3.7]) for(const z of [-.2, .2]) corners.push(new THREE.Vector3(x, y, z));
     function layout(){
@@ -262,7 +307,7 @@
         if(!c.free){ ray.set(cam.position, wp.clone().sub(cam.position).normalize()); const hit = ray.intersectObjects(meshes, false)[0]; if(hit && hit.distance < camDist - .025) visible = false; }
         const sp = wp.clone().project(cam), x = (sp.x*.5+.5)*W, y = (-sp.y*.5+.5)*H;
         if(sp.z > 1 || x < 0 || x > W || y < 0 || y > H) visible = false;
-        c.vis += ((visible ? 1 : (c.live ? .6 : 0)) - c.vis)*Math.min(1, st.dt*10);
+        c.vis += ((visible ? 1 : (c.live || c.live2 ? .6 : 0)) - c.vis)*Math.min(1, st.dt*10);
         items.push({c, x, y, left: x < cx});
       }
       for(const side of [true, false]){

@@ -1138,7 +1138,7 @@ $("play").onclick = play;
 
 /* ================= v23 · modo de espera (?espera=1) =================
    Barras de color en bucle mientras llega la gente → espacio → cuenta «AL AIRE EN 00:10» →
-   2.6 s de cambio de canal (estática, CH 03, destellos) → arranca el reel.
+   10 s de cambio de canal: láminas completas con mala señal hasta sintonizar CH 03 → arranca el reel.
    El sonido (tono de prueba de 1 kHz, estática, chasquidos, zumbido de 60 Hz) se genera con Web Audio. */
 const SB = (() => {
   const on = Q.get("espera") === "1" && !RENDER_MODE;
@@ -1146,17 +1146,19 @@ const SB = (() => {
   if(!on) return S;
   const cv = $("sb"), g = cv.getContext("2d"); cv.hidden = false; $("play").hidden = true;
   const P = "../cerremoselciclo/", img = u => { const i = new Image(); i.src = P + u; return i; };
-  /* v25: 10 s de cambio de canal con destellos de toda la presentación */
+  /* v27: 10 s de «cambio de canal». Cada canal es una lámina completa del deck vista con mala señal
+     (se rueda, se corre de lado, colores separados); la señal mejora en cada salto hasta sintonizar CH 03. */
   const FLICK = 10;
-  const GL = [   // [inicio, duración, imágenes, etiqueta, modo]
-    [0.5, 1.0, [img("img/fb_mapa.jpg")], "MODELOS · AIRE Y LLUVIA", "cover"],
-    [1.8, 1.0, [img("img/smaa.png")], "SMAA · AIRE", "fit"],
-    [3.0, 1.0, [img("img/chaak.png")], "CHAAK · CLIMA", "fit"],
-    [4.2, 1.0, [img("img/smawa.png")], "SMAWA · AGUA", "fit"],
-    [5.4, 1.0, [img("video/airegpt_tormenta.jpg")], "AIreGPT · ALERTAS", "fit"],
-    [6.6, 1.0, [img("img/combo_render.jpg")], "SMAA + CHAAK", "fit"],
-    [7.8, 1.1, ["logo_ibero","logo_landivar","logo_epic","logo_iteso","logo_uam","logo_anahuac","logo_icaycc","logo_ucdavis","logo_itd"].map(n => img(`img/${n}.png`)), "RED UNIVERSITARIA", "row"],
+  const HOPS = [   // [inicio, canal, imagen, ruido (0-1), velocidad de rodado]
+    [0.0, "11", img("img/canal/c1.jpg"), .82, 1.6],
+    [1.5, "08", img("img/canal/c2.jpg"), .74, 1.1],
+    [3.0, "06", img("img/canal/c3.jpg"), .66, .8],
+    [4.5, "05", img("img/canal/c4.jpg"), .58, .5],
+    [6.0, "04", img("img/canal/c5.jpg"), .5, .3],
+    [7.5, "02", img("img/canal/c6.jpg"), .42, .15],
+    [9.0, "03", null, 1, 0],
   ];
+  const SNOW = .35;   // nieve pura al cambiar de canal
   const noise = document.createElement("canvas"); noise.width = 240; noise.height = 136; const nx = noise.getContext("2d"), nd = nx.createImageData(240, 136);
   let W = 0, H = 0, DPR = 1;
   function size(){ DPR = Math.min(2, devicePixelRatio || 1); W = innerWidth; H = innerHeight; cv.width = W*DPR; cv.height = H*DPR; g.setTransform(DPR,0,0,DPR,0,0); }
@@ -1196,6 +1198,12 @@ const SB = (() => {
     A.cg.gain.setValueAtTime(.35 + Math.random()*.35, t); A.cg.gain.exponentialRampToValueAtTime(.001, t + .03 + Math.random()*.05);
     if(!S.sig) A.ng.gain.setTargetAtTime(.14 + Math.random()*.12, t, .05);                       // la señal va y viene, como al mover la antena
     crackT = setTimeout(crackles, 60 + Math.random()*180); }
+
+  function hopSound(){ if(!AC) return; const t = AC.currentTime;
+    const o = AC.createOscillator(), og = AC.createGain(); o.type = "triangle"; o.frequency.setValueAtTime(140, t); o.frequency.exponentialRampToValueAtTime(45, t + .09);
+    og.gain.setValueAtTime(.32, t); og.gain.exponentialRampToValueAtTime(.001, t + .12); o.connect(og).connect(AC.destination); o.start(t); o.stop(t + .14);   // «clac» del selector
+    A.cg.gain.setValueAtTime(.7, t); A.cg.gain.exponentialRampToValueAtTime(.001, t + .08);
+    A.ng.gain.cancelScheduledValues(t); A.ng.gain.setValueAtTime(.3, t); }
 
   /* ---------- control ---------- */
   function start(){ if(S.state !== "wait") return; audio(); unlockAudio(); S.state = "count"; S.t0 = performance.now(); level("count"); }
@@ -1247,28 +1255,33 @@ const SB = (() => {
       if(el >= 10){ S.state = "flick"; S.t0 = now; level("flick"); clearTimeout(crackT); crackles(); }
     } else if(S.state === "flick"){
       const el = (now - S.t0)/1000;
-      staticFx(1);
-      let shown = null;
-      for(const gl of GL){ const [a, d, ims, label, mode] = gl; if(el <= a || el >= a + d) continue; shown = gl;
-        const k = (el - a)/d, roll = k*H*.1, jx = (Math.random() - .5)*14, fade = Math.min(1, k*6, (1 - k)*6);
-        g.fillStyle = `rgba(5,8,16,${.88*fade})`; g.fillRect(0, 0, W, H);
-        g.globalAlpha = fade;
-        if(mode === "row"){ const ok = ims.filter(i => i.complete && i.naturalWidth), hh = H*.13, gap = W*.035;
-          const ws = ok.map(i => i.naturalWidth*hh/i.naturalHeight), tot = ws.reduce((x, y) => x + y, 0) + gap*(ok.length - 1), sc = Math.min(1, W*.9/tot);
-          let x = (W - tot*sc)/2 + jx; ok.forEach((im, i) => { g.drawImage(im, x, H*.45 - hh*sc/2 - roll*.3, ws[i]*sc, hh*sc); x += (ws[i] + gap)*sc; }); }
-        else { const im = ims[0]; if(im.complete && im.naturalWidth){
-          const r = mode === "cover" ? Math.max(W/im.naturalWidth, H/im.naturalHeight)*1.02 : Math.min(W*.8/im.naturalWidth, H*.72/im.naturalHeight), w = im.naturalWidth*r, h = im.naturalHeight*r;
-          g.drawImage(im, (W - w)/2 + jx, (H - h)/2 - roll*(mode === "cover" ? 1 : .3), w, h); } }
-        g.globalAlpha = 1; staticFx(.2);
-        g.fillStyle = "rgba(0,0,0,.18)"; for(let y = 0; y < H; y += 4) g.fillRect(0, y, W, 2);
-        const fl = Math.max(16, H*.04); g.font = `700 ${fl}px "JetBrains Mono", monospace`; g.textBaseline = "bottom";
-        g.fillStyle = "rgba(0,0,0,.5)"; g.fillText(label, W*.06 + 2, H*.9 + 2); g.fillStyle = "#39ff6a"; g.fillText(label, W*.06, H*.9);
+      let hi = 0; for(let i = 0; i < HOPS.length; i++) if(el >= HOPS[i][0]) hi = i;
+      const [h0, ch, im, nz, rs] = HOPS[hi], k = el - h0;
+      if(S.hop !== hi){ S.hop = hi; hopSound(); }
+      if(k < SNOW || !im || !(im.complete && im.naturalWidth)){ staticFx(1); if(AC && S.sig){ S.sig = false; A.ng.gain.setTargetAtTime(.22, AC.currentTime, .03); } }
+      else {
+        if(AC && !S.sig){ S.sig = true; A.ng.gain.setTargetAtTime(.04 + .16*nz, AC.currentTime, .08); }
+        const r = Math.max(W/im.naturalWidth, H/im.naturalHeight), iw = im.naturalWidth*r, ih = im.naturalHeight*r, ox = (W - iw)/2, oy = (H - ih)/2;
+        const t = k - SNOW, gap = H*.05, roll = rs ? ((t*rs*H*.55) % (H + gap)) : 0;   // la imagen rueda hacia arriba con la franja negra del borrado vertical
+        const strips = 30, sh = H/strips, sx = im.naturalWidth/iw, tear = Math.random() < .12*nz ? (Math.random()*.6 + .2) : -1;
+        g.globalAlpha = .82 + Math.random()*.18; g.filter = "brightness(1.45) contrast(1.12) saturate(1.15)";
+        for(const base of [-roll, -roll + H + gap]){
+          for(let j = 0; j < strips; j++){
+            const y = base + j*sh; if(y > H || y + sh < 0) continue;
+            const yy = j/strips, wob = Math.sin(el*9 + j*.7)*6*nz + (tear >= 0 && Math.abs(yy - tear) < .12 ? (Math.random() - .3)*W*.08*nz : 0);
+            g.drawImage(im, 0, ((j*sh) - oy)*sx, im.naturalWidth, sh*sx, ox + wob, y, iw, sh + .5);
+          }
+        }
+        g.filter = "none";
+        // colores separados: copia corrida en modo pantalla
+        g.globalCompositeOperation = "screen"; g.globalAlpha = .16 + .2*nz; g.drawImage(cv, 0, 0, cv.width, cv.height, 5 + 6*nz, 0, W, H); g.globalCompositeOperation = "source-over"; g.globalAlpha = 1;
+        staticFx(nz*(.5 + Math.random()*.15));
+        g.fillStyle = "rgba(0,0,0,.2)"; for(let y = 0; y < H; y += 4) g.fillRect(0, y, W, 2);
       }
-      if(AC && S.sig !== !!shown){ S.sig = !!shown; A.ng.gain.setTargetAtTime(shown ? .08 : .2, AC.currentTime, .06); }   // la señal se limpia cuando hay imagen
-      if(el > 9.1){ const fl = Math.max(16, H*.04); g.font = `700 ${fl}px "JetBrains Mono", monospace`; g.textBaseline = "bottom";
-        if(Math.floor(el*3) % 2 === 0){ g.fillStyle = "#39ff6a"; g.fillText("SINTONIZANDO…", W*.06, H*.9); } }
+      // número de canal, como el de la tele
       const fs = Math.max(26, H*.075); g.font = `700 ${fs}px "JetBrains Mono", monospace`; g.textAlign = "right"; g.textBaseline = "top";
-      g.fillStyle = "rgba(0,0,0,.5)"; g.fillText("CH 03", W*.94 + 3, H*.07 + 3); g.fillStyle = "#39ff6a"; g.fillText("CH 03", W*.94, H*.07); g.textAlign = "left";
+      if(k < 2.2 || hi === HOPS.length - 1){ g.fillStyle = "rgba(0,0,0,.5)"; g.fillText(`CH ${ch}`, W*.94 + 3, H*.07 + 3); g.fillStyle = "#39ff6a"; g.fillText(`CH ${ch}`, W*.94, H*.07); }
+      g.textAlign = "left";
       if(el >= FLICK){ clearTimeout(crackT); if(S.ready) finish(); else { S.pend = true; S.state = "hold"; } }
     } else if(S.state === "hold"){ staticFx(1); const fs = Math.max(26, H*.075); g.font = `700 ${fs}px "JetBrains Mono", monospace`; g.textAlign = "right"; g.textBaseline = "top"; g.fillStyle = "#39ff6a"; g.fillText("CH 03", W*.94, H*.07); g.textAlign = "left"; }                     // el reel aún carga: se queda en estática
   }

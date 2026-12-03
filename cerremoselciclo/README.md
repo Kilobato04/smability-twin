@@ -37,3 +37,10 @@ Página: `/cerremoselciclo/` (mismo sitio de Netlify que el gemelo y los reels).
 - La batería en vivo va en la fila de datos de la tarjeta de SMAA, con ícono (verde; rojo bajo 20 %). El callout de Batería queda fijo en 72 Wh.
 - Estados: verde «EN VIVO» (dato de menos de 10 min), ámbar «ÚLTIMO DATO HACE X», gris «REGISTRO RECIENTE» si la API no responde (usa el último dato guardado en el navegador).
 - Refresca cada 60 s mientras la lámina está activa. Llama a /api/smaa/latest, que Netlify reenvía a AWS (regla en netlify.toml).
+
+## v31 · CHAAK en vivo + nuevo cambio de canal
+- Lámina 09: el callout del cabezal de CHAAK ahora es una tarjeta en vivo (mediana, azul): WS_900 · San Miguel Chapultepec.
+  Sin lluvia, el dato grande es la temperatura; si llueve, cambia a lluvia en mm/h («Lloviendo», «Granizo»…) con acumulado.
+  Fila: viento (km/h, se asume que la API da m/s) con flecha y rumbo o «en calma», humedad, presión, radiación solar y batería.
+  Mismos tres estados que SMAA. Llama a /api/chaak/latest (regla en netlify.toml).
+- img/canal/c1–c6.jpg: capturas de láminas completas para la escena de cambio de canal del reelintro.

@@ -24,9 +24,9 @@
   status = 200
   force = true
 
-# CHAAK: misma idea cuando tengamos su URL
-# [[redirects]]
-#   from = "/api/chaak/latest"
-#   to = "https://.../getData?action=latest&deviceID=CHAAK_..."
-#   status = 200
-#   force = true
+# CHAAK (WS_900), misma idea
+[[redirects]]
+  from = "/api/chaak/latest"
+  to = "https://caj4t4uxhc.execute-api.us-east-1.amazonaws.com/default/getData?action=latest&deviceID=WS_900"
+  status = 200
+  force = true

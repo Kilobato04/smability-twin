@@ -78,3 +78,8 @@ y lecturas → los datos suben a AIreGPT → cierre.
 - v24 (2 dic): la estática y la onda de entrada llenan toda la pantalla (también las franjas fuera del 16:9); tono de prueba más suave (espera 0.006, cuenta 0.025).
 - v25 (2 dic): cambio de canal de 10 s con destellos de la presentación (modelos, SMAA, CHAAK, SMAWA, AIreGPT, combo, red universitaria) y «SINTONIZANDO…»; la estática de las franjas laterales usa el mismo grano, barra y líneas que el centro.
 - v26 (2 dic): la estática y la onda del cierre también llenan toda la pantalla; las franjas se dibujan a la misma resolución que el cuadro (mismo grano y suavizado, sin «cuadro» visible); la tarjeta final usa el mismo fondo en las franjas.
+
+## v27 · cambio de canal con láminas completas
+- Los 10 s después de la cuenta ya no muestran elementos sueltos: son 6 «canales» (CH 11, 08, 06, 05, 04, 02), cada uno con una lámina completa del deck (portada, por qué, soluciones, combo, modelos, logos) vista con mala señal: rueda hacia arriba, se corre de lado, colores separados y estática encima. El ruido baja en cada salto.
+- Cada salto: «clac» del selector + 0.35 s de nieve. Al final CH 03 en nieve y entra el reel con su estática y la onda.
+- Imágenes en ../cerremoselciclo/img/canal/.
